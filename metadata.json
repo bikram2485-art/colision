@@ -1,0 +1,6 @@
+{
+  "name": "CollisionLab",
+  "description": "Planetary collision prediction and simulation combining adaptive orbital physics, Leinhardt–Stewart (2012) scaling, rule-based classification, and a simplified SPH particle solver.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
