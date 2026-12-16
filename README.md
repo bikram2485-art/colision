@@ -24,7 +24,8 @@ CollisionLab is a browser-only, single-file (`index.html`) planetary collision s
 ## Known Simplifications & Limitations
 
 - **Gravity-regime scaling only**: No tensile/material-strength regime, spin-dependent $Q_{RD}^{\prime *}$, or Kokubo & Genda (2010) hit-and-run curve; the grazing boundary uses $v_{\text{imp}} \ge v'_{\text{esc}}$.
-- **No vaporization phase curve**: The `1.8 × Q*'_RD` threshold (`Super-catastrophic disruption`) marks the LS12 mass-fragmentation break ($M_{\text{lr}}/M_{\text{tot}} \le 10\%$), not thermodynamic vaporization.
+- **No vaporization phase curve**: The `1.8 × Q*'_RD` threshold (`Super-catastrophic disruption`) marks the LS12 mass-fragmentation break ($M_{\text{lr}}/M_{\text{tot}} \le 10\%$), **not** thermodynamic vaporization (~12 MJ/kg for silicates); an analytical 1D planar Hugoniot shock and incipient-melt diagnostic (`PHYSICS.computePlanarImpedanceShock`, 46 GPa threshold) is available diagnostically.
+- **Opt-in research-extension modes (off by default)**: `strengthModel` (`'ba99_basalt_3kms' | 'ba99_basalt_5kms'`), `hitAndRunModel: 'kokubo2010'`, `rocheMode` (`'fluid' | 'rigid' | 'auto'`), `CLASSIFIER.computeOutcomeStability` (Monte-Carlo outcome stability under input uncertainty; uncalibrated), `PHYSICS.exportTrajectory`, and `PARTICLES.eosMode = 'tillotson'` (confirmed for **Iron only**; Granite/Basalt/Ice remain `BLOCKED` pending human table confirmation).
 - **Universal $M_{\text{lr}}/M_{\text{tot}}$ applicability**: `ls12RemnantApplicable` is `false` for `hit_and_run` and `flyby` encounters where the projectile escapes without merging.
 - **Post-impact third-body exclusion**: `PARTICLES` integrates the isolated two-body subsystem after contact (`ConservationLedger` flags `excludesThirdBody: true`).
 - **`flybyFactor` geometry**: At `90°`, preset flybys scale specific angular momentum $L$ rather than periapsis $r_p$ directly; `metrics.expectedPeriapsis` and the *Predicted Closest Approach* card show the exact resulting $r_p$.
@@ -42,8 +43,17 @@ npm run lint
 # Run fast security & core physics regression test suite
 npm test
 
-# Run full security + 5-phase V&V validation suite
+# Run baseline security + 5-phase V&V validation suite (36 tests)
 npm run validate
+
+# Run full validation pipeline + UQ + convergence + regime map + report
+npm run validate:all
+
+# Regenerate docs/VALIDATION_REPORT.md from tests/validation/results/*.json
+npm run report:validation
+
+# Optional external N-body cross-check (requires pip install -r requirements.txt)
+python3 scripts/rebound_compare.py
 
 # Build production bundle into dist/
 npm run build
@@ -55,6 +65,10 @@ Validation suites under `tests/validation/`:
 3. `phase3-particles-sph.test.mjs` — Cubic-spline kernel, spawn spin/inertia, Worker/CPU bit-parity, hydro shock/expansion, preset energy/momentum budgets, monopole scaling, and `NaN`/`Inf` rejection.
 4. `phase4-scaling-and-classifier.test.mjs` — LS12 identities, contact obliquity, `manualRadius`/Roche consistency, 14-outcome reachability & invariance, boundary-margin score, flyby handling, and primary-anchored settlement.
 5. `phase5-integration-and-regression.test.mjs` — Metadata/UI honesty, `MAIN` lifecycle & symmetric integrator toggle, security/hygiene regression, and Node CPU timing benchmarks.
+6. `phase6-constants-audit.test.mjs` & `phase6-literature-benchmarks.test.mjs` — Code-vs-literature audit, BA99 basalt strength, KG10 curve, Roche modes, and gated literature benchmark runner.
+7. `phase7-classifier-metrics.test.mjs` — Confusion matrix, Wilson 95% CIs, Monte-Carlo outcome stability, and 14-rule grid gap audit.
+8. `phase8-sph-convergence.test.mjs` — 2D Sod shock tube, 3D Sedov-Taylor, 3D Lane-Emden `n=1`, `N=1000/1001` monopole jump, and `N=1500` gravity quantiles.
+9. `phase9-orbital-kepler-rebound.test.mjs`, `phase10-material-eos-shocks.test.mjs`, `phase11-convergence-determinism.test.mjs` — 100-orbit Kepler & trajectory export, Tillotson Iron EOS & Hugoniot shocks, `dt` convergence & determinism.
 
 ## Security & Deployment Notes
 

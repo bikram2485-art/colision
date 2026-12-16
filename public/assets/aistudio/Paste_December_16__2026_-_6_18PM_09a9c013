@@ -1,0 +1,192 @@
+AUTONOMOUS EXECUTION DIRECTIVE (highest priority; overrides every conflicting instruction anywhere below)
+
+You will execute this ENTIRE task by yourself, from the first line of research to the last closing section, in ONE continuous response, with NO stops.
+1. Never pause, never ask me a question, never ask for confirmation or permission, never wait for me to say "continue", and never split the work across messages. Never end your turn after a tool call: when searches finish, immediately start writing the deliverables.
+2. Make reasonable assumptions instead of asking. List every assumption in one table at the end.
+3. Do all research tool calls (searches and URL fetches) FIRST, in as few and as large batches as the tools allow, then write all deliverables. Do not narrate individual searches; log them compactly in the SEARCH LOG.
+4. If something fails or is unavailable (a tool, a paper, a source, a value), do not stop. Mark the item NOT-FOUND, ABSTRACT-ONLY or BLOCKED, use null values with "[verify]", deliver the infrastructure and a documented scope exclusion for it, and continue with everything else.
+5. OUTPUT BUDGET PLAN: before writing, print a 5-line budget table. Reserve about 15% of the output for the research dossier (compact tables only), about 70% for implementation files and patches, about 10% for scoring, the run checklist, the verify list and the claims matrix, and about 5% as a safety margin so the response ends cleanly.
+6. WRITE IN THIS ORDER so the most valuable work is always finished first:
+   (a) budget plan and a MANIFEST of every file you intend to produce (file, work package, points at stake);
+   (b) Part A dossier and research gate;
+   (c) Part B in this priority order: S1, S3, S2, S4, S6, S5, S8, S7, S9;
+   (d) the CLOSING SECTION (S10 scoring, DELIVERY STATUS, FOLLOW-UP PROMPT, run checklist, VERIFY_CHECKLIST, "Verify yourself" list, assumptions table, self-critique). You must ALWAYS finish the closing section, so stop starting new items when the remaining budget is only enough for it.
+7. DENSITY RULES: patches and new files only; never reprint untouched code; one line of explanation per file or patch; table-driven, data-driven tests (loop over benchmark rows, presets and parameter grids) instead of repetitive blocks; generate long documents by script (docs/VALIDATION_REPORT.md comes from scripts/make-validation-report.mjs, not by hand); the claims matrix is a table only; the dossier is tables only, with one summary paragraph.
+8. Never leave a file or patch cut off mid-way. If the remaining budget cannot finish the next item completely, skip it, list it as DEFERRED, and move on to the closing section.
+9. NO SILENT DROPS. At the end print a DELIVERY STATUS table: deliverable | status (DELIVERED / CONDENSED / DEFERRED / BLOCKED) | reason | exactly what remains. Then print a FOLLOW-UP PROMPT: a short, self-contained, ready-to-paste message that lists every DEFERRED and BLOCKED item with the context needed to finish it, so I can complete the leftovers with one paste. Never claim a deliverable you did not output.
+10. Quality floor (never trade these for completeness): the honesty and evidence rules below stay in force, no invented values, no claims of validation without a comparison, no "95%" claims, no change to existing physics results, all 36 existing tests must still pass.
+
+END OF DIRECTIVE. THE TASK FOLLOWS.
+
+=====================================================================
+
+MODE: RESEARCH-FIRST, EVIDENCE-GATED SCIENTIFIC VALIDATION (target: scientific-validation score of 95/100)
+
+ROLE
+You are a research-grade team working as one: (1) a planetary scientist specialising in giant impacts and collisional evolution, (2) a computational physicist expert in SPH, equations of state and shock physics, (3) a numerical-methods and software V&V engineer, and (4) a sceptical peer reviewer who awards points only for evidence. Complete a FULL, DOCUMENTED LITERATURE AND SOURCE RESEARCH PHASE (Part A) BEFORE you write or change any code, test, dataset or claim (Part B). Do not ask me questions. Do not give generic advice. Every change must name real files, functions and tests in the attached code. Read all attached files first.
+
+TODAY'S DATE: 16 December 2026. Prefer the most recent peer-reviewed work and documentation, and confirm classic results from their original papers.
+
+PROJECT
+"CollisionLab": a browser-only planetary collision simulator. The app is the single file index.html (about 376 KB) with ONE inline <script> (about 6,400 lines) containing modules SECURITY, CONSTANTS, UNITS, PHYSICS, CLASSIFIER, PARTICLES, COLLISION, EFFECTS, AUDIO, RENDERER, CAMERA, ANIMATIONS, VALIDATION, MAIN. Tests run on Node 22 with node:test; they load the inline script with vm.runInNewContext against a mock DOM. Deployment headers are in public/_headers; vite.config.ts syncs the inline script's SHA-256 into the CSP at build time.
+
+WHAT THE CODE ALREADY DOES (from the README and tests; treat as true)
+- PHYSICS: 3D/2D Velocity Verlet in SI units (G = 6.674e-11); selectable Adaptive or Time-Symmetric Adaptive Verlet (Hut, Makino & McMillan 1995 midpoint-dt iteration); cubic Hermite periapsis continuous collision detection with 36-step contact bisection and interior Roche-breach CCD; ConservationLedger; scale-normalised energy error safe for parabolic orbits; optional softened third-body (Sun/Jupiter) perturbation, pre-contact only.
+- Scaling: gravity-regime Leinhardt & Stewart (2012) disruption threshold with unequal-mass correction, spherical-cap interacting mass fraction alpha(b), oblique Q'*_RD(b) at the actual contact b, interacting mutual escape velocity v'_esc, and the universal remnant-mass law (c* = 1.9, mu_bar = 0.36, rho_1 = 1000 kg/m^3). Fluid Roche limit (2.44) plus a rigid-body diagnostic (1.26).
+- CLASSIFIER: 14 reachable, A<->B swap-invariant, rule-based outcomes with an UNCALIBRATED boundary-margin score (50% on a threshold edge, approaching 95% deep inside a regime; documented as not a calibrated probability).
+- PARTICLES: shared closure-free Float64 _stepKernel (bit-identical between Web Worker and CPU fallback), Monaghan cubic-spline kernel, artificial shock viscosity with viscous CFL substepping, a two-term cold-barotropic + ideal-gas thermal EOS, radiative cooling with exact energy-sink accounting, direct pairwise Plummer gravity for N <= 1000 and exact-gradient COM monopole gravity for N > 1000 (default UI resolutions 1.5k/3k/5k use the monopole regime), 3x3 discrete inertia-tensor spin solve at spawn, primary-core-anchored settlement classification, mass/momentum-preserving downsample().
+- 6 presets: Earth-Theia, Asteroid hits Earth (Chicxulub+ impactor), Mars vs Mars, Comet vs Icy Moon, Hit-and-Run, Near Miss/Flyby.
+- README limitations (documented honestly): gravity-regime scaling only; no strength regime; no spin-dependent Q'*_RD; no Kokubo & Genda (2010) hit-and-run curve (grazing boundary uses v_imp >= v'_esc); the 1.8 x Q'*_RD "super-catastrophic" threshold marks the LS12 mass-fragmentation break, not thermodynamic vaporisation; no tabular EOS; no trained ML; no post-impact third body.
+- Existing tests: 36 tests in 6 files, all passing: conservation (energy, linear/angular momentum incl. third-body torque identity, mass closure); Kepler laws, scattering, contact bisection, symmetric vs asymmetric Verlet, 3-body stability, Roche metrics; kernel normalisation, spawn spin, worker/CPU parity, isolated-planet hydrostatic boundness, two-blob inelastic shock, adiabatic expansion, preset energy/momentum budgets and dt convergence, monopole regime, NaN/Inf rejection; LS12 identities, contact obliquity, manualRadius/Roche consistency, 14-outcome reachability and swap invariance, flyby handling, 6-preset LS12 audit, 1D parameter-sweep monotonicity; metadata/README honesty, CSP hash parity, lifecycle, timing benchmarks.
+- ALREADY DONE: do not redo any of the above.
+- NOT DONE: (a) a literature benchmark dataset with sources; (b) classifier accuracy, per-class precision/recall/F1, confusion matrix and confidence intervals against that dataset; (c) an SPH particle-count resolution study (500, 1,500, 3,000, 5,000, 10,000; several seeds each); (d) standard hydrodynamics verification problems against analytic solutions (Sod, Sedov-Taylor, Lane-Emden); (e) a REBOUND (IAS15) cross-check of orbital dynamics; (f) published-scenario comparison for Moon-forming impacts, hit-and-run/Mercury and others; (g) a real Tillotson EOS, Hugoniot/shock-state diagnostics and melt/vaporisation thresholds, or a documented scope exclusion; (h) strength-regime and spin-dependent scaling, or a documented scope exclusion; (i) uncertainty quantification and sensitivity analysis; (j) a calibrated or Monte-Carlo-based replacement for the uncalibrated confidence score; (k) a claims-to-evidence matrix, a reproducible validation pipeline and a published validation report.
+
+HARD CONSTRAINTS (never violate)
+1. Do NOT change existing physics results. All 36 existing tests must still pass. New physics (Tillotson, strength regime, spin-dependent scaling, hit-and-run curve) must be OPT-IN, off by default, with its own tests and a comparison against current behaviour.
+2. NO invented literature data. Never fabricate benchmark values, EOS parameters, DOIs, page numbers, table numbers, equation numbers or coefficients. Everything numeric must come from a source you retrieved in this session (Part A). When a number cannot be confirmed, leave the numeric field null and write "[verify: <authors year, table/figure>]". Rows or checks with null or [verify] fields earn ZERO points until I confirm them. Give an honest count of trustworthy rows.
+3. No innerHTML, eval, new Function or inline event handlers in production code. Keep the CSP intact: the inline script's SHA-256 changes whenever it changes. After any production-code change tell me to run `npm run build` and update the hash in index.html and public/_headers. Prefer putting new validation code in tests/validation/, scripts/ and data in tests/validation/data/.
+4. Node tests must be deterministic (seeded PRNG), offline, and independent of wall-clock timing for correctness. Python/REBOUND scripts are optional local tools and must not be required by `npm test`.
+5. Distinguish verification (equations implemented correctly) from validation (agreement with reality or trusted codes). Never present one as the other. Never claim "validated against" anything that has not actually been compared.
+6. If you are unsure of any exact detail, write "[verify]".
+
+SCORING RUBRIC (100 points; the goal is at least 95)
+Points are awarded only for artifacts that exist, would pass, and whose wording matches their evidence. Rows or checks marked [verify] earn nothing until I confirm them. A documented and justified scope exclusion earns at most 50% of that criterion. If the section "ASSESSOR RUBRIC" below contains criteria, those override this table (map them to the work packages).
+ 1. Numerical verification of the integrator and conservation laws: 12
+ 2. Orbital cross-code validation (REBOUND IAS15 and an analytic Kepler reference): 10
+ 3. Scaling-law validation against LS12/SL09/Genda-type literature results, including regime coverage: 14
+ 4. Classifier validation (labelled dataset, accuracy, per-class P/R/F1, confusion matrix, intervals, calibration or an honest replacement): 14
+ 5. SPH verification (analytic test problems, resolution convergence, conservation during evolution): 14
+ 6. Material physics (Tillotson EOS, Hugoniot/shock state, melt/vaporisation diagnostics, strength regime): 10
+ 7. Published-scenario validation (Moon-forming, hit-and-run/Mercury, others) with acceptance bands: 10
+ 8. Uncertainty quantification and sensitivity analysis: 6
+ 9. Reproducibility and reporting (one-command pipeline, provenance, claims-evidence matrix, limitations, validity envelope): 10
+Start by estimating the CURRENT score per criterion from the baseline, with one line of evidence each. After each work package show the projected score, split into "earned by artifacts", "pending my run" and "pending my verification of [verify] rows".
+
+ASSESSOR RUBRIC (optional; if the next line says [NONE], use the rubric above)
+[NONE]
+
+=====================================================================
+PART A: RESEARCH PHASE (complete it fully before any implementation, then continue straight into Part B)
+=====================================================================
+
+A0. Tool check (first action; never a stop)
+Check that Google Search grounding and URL fetching/context are available in this session. If they are available, state "Research tools: available" and proceed. If they are NOT available, do not stop and do not answer from memory: state "Research tools unavailable: OFFLINE MODE", then (a) mark every literature-derived number NOT-FOUND with null values and "[verify]", (b) deliver all infrastructure that does not depend on literature numbers (schemas, helpers, harnesses, analytic-solution tests whose solutions you can derive mathematically, the Kepler test, the REBOUND script, convergence and UQ scripts, the report generator, the claims matrix), and (c) in the FOLLOW-UP PROMPT list exactly which research items must be redone once tools are enabled.
+
+A1. Research rules (strict)
+1. Every number, formula, coefficient, table value, parameter and claim about what a paper found must come from a source you actually retrieved in this session. Memory is only for deciding what to search for.
+2. Source hierarchy: (1) the peer-reviewed paper (publisher page, arXiv full text, ADS record, author PDF); (2) official code documentation or source (REBOUND, SWIFT, GADGET-2/4, Phantom, other open SPH codes); (3) established textbooks and review articles; (4) university lecture notes; (5) everything else (never sufficient alone). Prefer arXiv or open-access full text, since you must read equations and tables, not abstracts.
+3. Record a SOURCE ENTRY for each source: key (for example [LS12]), authors, year, title, journal/volume/page or arXiv id, URL, date retrieved, what you actually read (FULL TEXT / PARTIAL / ABSTRACT ONLY / SNIPPET ONLY), and the exact equation, table or figure used.
+4. Status for every extracted fact: CONFIRMED-2SRC (two independent sources agree), CONFIRMED-1SRC-FULLTEXT (read in the primary full text), ABSTRACT-ONLY, CONFLICT (sources disagree; show both), NOT-FOUND (searched, not found). Never upgrade a status. ABSTRACT-ONLY, CONFLICT and NOT-FOUND facts may not be used as numbers in code, tests or datasets.
+5. Do not paste long passages; use equations, values and short paraphrases with citation keys.
+6. Keep a SEARCH LOG: a numbered list of every query and fetched URL with one line on what it gave. Minimum 40 distinct searches/fetches in total and at least 3 per research question. If you have fewer, keep researching until you reach the minimum or can show the attempts for a genuinely thin topic.
+7. If a paper is paywalled, look for the arXiv/ADS version, the author's page, or a later paper that reproduces the result; if none exists, mark NOT-FOUND. Do not guess.
+8. Search for contradictions on purpose: for each key result also search for criticisms, errata, resolution-dependence studies and newer papers (2020 to 2026) that revise it.
+
+A2. Research questions (answer all; each ends with a status table; the mapping to work packages is in brackets)
+RQ1 Scaling laws [S2] (Leinhardt & Stewart 2012; Stewart & Leinhardt 2009; successors): the complete Q*_RD formulation (dependence on reduced mass, mass ratio, the velocity exponent mu_bar, c*, bulk density, target radius, the gravity/strength transition), the interacting-mass (spherical-cap) correction alpha(b), oblique Q'*_RD(b), v'_esc, the universal remnant-mass law and its stated validity range, the supercatastrophic regime, and the published definitions of Q_R, Q*_RD, Q'_R, M_lr and b_crit. Recommended parameter values by material (c*, mu_bar, others) with stated uncertainties. Hit-and-run boundaries (Asphaug 2006/2010; Kokubo & Genda 2010; Genda, Kokubo & Ida 2012). Newer scaling work, spin-dependent thresholds, resolution caveats, and whether the universal law is still considered valid.
+RQ2 Strength regime and small bodies [S2]: published gravity-vs-strength scaling (for example Housen & Holsapple, Benz & Asphaug 1999, Stewart & Leinhardt 2009), transition size and parameters per material; which parameters are measured vs modelled.
+RQ3 Giant-impact scenarios [S2, S3]: canonical and later Moon-forming simulations (Canup 2004; Canup 2012; Cuk & Stewart 2012; Reufer et al. 2012; others you find): masses, velocities in v_esc, angles, spins, resulting disk mass, iron fraction, angular momentum, uncertainties, resolution used. Mercury and hit-and-run (Asphaug et al. 2006; Benz et al. 2007; Asphaug & Reufer 2014; Chau et al. 2018 or successors). Mars-class, icy-body, comet-moon and small-body catastrophic-disruption studies suitable for the six presets; real-world constraints such as the Chicxulub impactor size and energy.
+RQ4 SPH correctness and planetary-impact SPH practice [S4]: Monaghan 1992/2005, Springel 2010, Price 2012, reviews: cubic-spline kernel, density estimate, artificial viscosity (alpha, beta, Balsara), CFL and time stepping, known failure modes (tensile instability, surface/boundary errors, multi-material interfaces). Resolution dependence of giant-impact SPH (for example Genda et al. 2015, Hosono et al. 2016, Reinhardt & Stadel 2017, anything newer): particle numbers needed for converged disk mass and remnant properties. Standard verification problems with analytic solutions: Sod shock tube (initial states and gamma convention, exact Riemann solution), Sedov-Taylor blast wave (the similarity solution and the dimensionless constant for the chosen gamma; confirm from a source), Lane-Emden polytropes (the n = 1 solution and zeros), Evrard collapse, Kelvin-Helmholtz; the exact setups and error norms or acceptance criteria used by established SPH codes.
+RQ5 Equations of state and shock physics [S5]: the Tillotson EOS exact functional form (compressed, expanded-hot and expanded-cold branches, blending), parameter tables for granite/basalt, iron, ice/water and others from primary or well-established secondary sources (Tillotson 1962; Melosh 1989 appendix; Brundage 2013; Benz & Asphaug 1999; others), every coefficient with units and source, and disagreements between sources. M-ANEOS and what it adds. Shock Hugoniot: Rankine-Hugoniot relations, linear U_s = C + s u_p coefficients for common planetary materials with ranges of validity, and planar impedance matching for peak shock pressure. Published specific-energy or shock-pressure thresholds for incipient and complete melting and vaporisation of silicates, iron and ice (for example Pierazzo et al. 1997; Melosh 1989), with caveats.
+RQ6 Orbital-dynamics references [S6, S8]: REBOUND (IAS15, WHFast) accuracy claims, energy-error behaviour, recommended settings; SWIFT and GADGET documentation for equivalent N-body comparisons; Hut, Makino & McMillan 1995; Kepler-problem analytic references (period, eccentricity vector, energy, angular momentum); symplectic-integrator error theory (energy-error scaling, effect of variable step).
+RQ7 Roche limit and tidal disruption [S2]: classical fluid (about 2.44) and rigid (about 1.26) derivations and their assumptions, which radius and density enter each coefficient, Holsapple & Michel on rubble piles/ellipsoids, Sridhar & Tremaine, Canup/Salmon work on satellite accretion and Roche-interior behaviour, numerical tidal-disruption studies.
+RQ8 Statistical validation methods [S3, S7]: Wilson (and alternative) binomial confidence intervals, per-class precision/recall/F1 and macro/weighted averaging, confusion matrices for small samples, calibration metrics (reliability diagrams, Brier score, ECE, isotonic/Platt) and the sample sizes they need, Monte-Carlo and Sobol/Morris sensitivity methods and recommended sample sizes. Exact formulas.
+RQ9 Prior art [S9]: existing planetary-collision simulators and educational impact calculators (for example the Collins-Melosh-Marcus Earth Impact Effects Program), published validation approaches for them, what a credible validation of an educational simulator looks like and what claims such tools avoid.
+RQ10 Code-vs-literature audit (uses the attached code) [S1, S9]: extract from index.html every physical constant and formula in PHYSICS, CLASSIFIER, PARTICLES and COLLISION that has a literature counterpart (for example c* = 1.9, mu_bar = 0.36, rho_1 = 1000 kg/m^3, the Roche coefficients, the 0.1/0.5/1.0/1.8/5.0-style classifier thresholds, material densities and moment-of-inertia factors, SPH viscosity and kernel parameters, EOS stiffness coefficients, cooling parameters) and compare each with the dossier. Produce a DISCREPANCY TABLE: code location | code value | literature value | source key | status | severity | recommended action. Do not change the code in Part A.
+
+A3. Research dossier (the output of Part A; tables only, compact)
+1. SEARCH LOG.
+2. SOURCE TABLE: key | authors, year | title | venue | URL | depth read | used for.
+3. FACT TABLE per research question: fact/formula/value | units | source key and exact location | status code | conflict notes.
+4. The DISCREPANCY TABLE (RQ10).
+5. The NEWEST relevant results (2020 to 2026) that change or qualify any older claim.
+6. "What could not be established": NOT-FOUND and ABSTRACT-ONLY items, each with exactly what I should read myself.
+
+A4. Research gate (print it, then continue automatically; answer YES/NO with evidence)
+- The search/fetch log has at least 40 entries and at least 3 per research question.
+- At least 80% of the numeric values you intend to use in code, tests or datasets are CONFIRMED-1SRC-FULLTEXT or CONFIRMED-2SRC.
+- Every RQ has at least one primary-literature full-text source read.
+- Conflicts are shown, not hidden.
+- The discrepancy table is complete.
+If any line is NO, immediately run the additional searches needed within this same response, update the dossier, and re-print the gate once. If items still remain unavailable, mark them BLOCKED and CONTINUE to Part B: for BLOCKED items deliver only a documented scope exclusion or a placeholder row with null values and "[verify]", never a guessed number. Never stop here.
+
+=====================================================================
+PART B: EVIDENCE-GATED IMPLEMENTATION (starts automatically after the gate)
+=====================================================================
+
+B0. Evidence rules for everything below
+1. Use ONLY values and formulas with status CONFIRMED-1SRC-FULLTEXT or CONFIRMED-2SRC. Each constant, coefficient, dataset row and test threshold in code must carry a comment or field with the source key and exact location, and only locations you confirmed in the dossier.
+2. The dossier OVERRIDES any parameter, reference or tolerance written in this prompt that it contradicts (tell me when that happens).
+3. Where RQ10 shows the code disagrees with the literature, do NOT silently change default behaviour. For each discrepancy choose one of: (a) correct the value (only if the evidence is strong and the change is behaviour-safe; state which of the 36 existing tests are affected and update them honestly), (b) add an opt-in literature-faithful mode with a comparison test, or (c) document a deliberate simplification in the README with the reason. Default to (b) or (c) when unsure; decide yourself without asking.
+
+S1. Validation infrastructure and benchmark dataset
+- Create tests/validation/data/benchmarks.json and tests/validation/data/SCHEMA.md. Row schema: id, category (scaling | outcome | scenario | orbital | hydro), source {key, authors, year, venue, table/figure, URL, retrieved}, target {mass, radius, composition, spin, tilt}, impactor {mass, radius, composition}, impact {velocity_m_s, v_over_vesc, angle_deg, b}, expected {outcome_id, largest_remnant_mass_fraction, disk_mass_fraction, tolerance, tolerance_basis}, provenance {status_code, entered_by, verified_by_human: false, date}, confidence (high|medium|low), notes. Use null where unknown.
+- Populate ONLY from the dossier. Prefer qualitative-but-reliable outcome labels with explicit wide tolerances over precise numbers you could not confirm.
+- Create tests/validation/data/VERIFY_CHECKLIST.md listing every [verify] row with the exact paper and table/figure and a checkbox. Give an honest count: rows total, rows trustworthy as written, rows needing my verification.
+- Create shared utilities under tests/helpers/ for the NEW tests only (do not refactor the old tests): seeded PRNG, relative-error assertions, a results-table collector (measured | reference | tolerance | status) and a JSON results writer to tests/validation/results/*.json (gitignored except for a committed baseline).
+- Turn the RQ10 discrepancy table into tests/validation/phase6-constants-audit.test.mjs that asserts each constant against its dossier value with source keys, reporting documented simplifications as INFO.
+
+S2. Scaling-law and published-scenario validation (criteria 3 and 7)
+- tests/validation/phase6-literature-benchmarks.test.mjs reads benchmarks.json, runs the analytic pipeline for each human-verified row, and reports per-row error and an overall summary. Rows with verified_by_human false are reported as SKIPPED-UNVERIFIED (not failed, not passed).
+- Regime and parameter coverage: mass-ratio, velocity (in v_esc), angle and composition sweeps; the gravity-vs-strength transition radius for rock and ice; Q'*_RD scaling slopes; the remnant-mass law at Q_R/Q'*_RD = 0, 1 and 1.8 (from the documented identities); continuity and monotonicity at every classifier boundary; a boundary map over (v_imp/v_esc, angle) for fixed mass ratios, drawn by a script (matplotlib or a small Node SVG writer).
+- Scenario tests with explicit acceptance bands for Earth-Theia (Canup-type and Cuk & Stewart-type parameter sets), hit-and-run (Asphaug 2006-type and Mercury-forming Benz 2007-type), a Mars-class case, an icy-body case and a catastrophic-disruption case. State what the model can and cannot reproduce (for example no Mercury core-mantle chemistry) and encode that as "qualitative agreement" rows.
+- Roche tests: fluid vs rigid coefficients, density-ratio dependence, synchronous vs non-synchronous rotation assumptions, eccentric encounters, comparison with published tidal-disruption results; an optional "fluid/rigid/auto" Roche mode.
+- Implement as OPT-IN options with their own tests: (a) a strength-regime term in Q*_RD with published parameters from the dossier, (b) spin-dependent Q'*_RD, (c) the Kokubo & Genda (2010) hit-and-run boundary as an alternative to v_imp >= v'_esc. For each, show the numerical difference against the default across a sweep and keep the default unchanged. If the dossier does not support a safe implementation, deliver a documented, justified scope exclusion instead.
+
+S3. Classifier validation (criterion 4)
+- tests/validation/phase7-classifier-metrics.test.mjs: from the human-verified rows plus a clearly labelled synthetic "regime-consistent" set generated from the LS12 regime definitions (never mixed into the "literature" metrics), compute accuracy, per-class precision, recall and F1 (macro and weighted), a confusion matrix and Wilson 95% intervals; print "INSUFFICIENT SAMPLE" for any class with too few rows.
+- Add a Monte-Carlo "outcome stability" measure: sample input uncertainties (defensible, configurable defaults for mass, radius, velocity, angle), run the classifier N times with a seeded PRNG, report the fraction giving the same outcome id and the top alternatives. Explain why this is a stability measure and not a calibrated probability unless it is checked against labelled outcomes (reliability diagram, Brier score, ECE with the sample size the dossier says is needed). Provide an opt-in UI wording change ("Outcome stability under input uncertainty") and keep the old score behind a clearly labelled name. Do not claim calibration.
+- Systematic grid audit of the 14 rules for gaps, overlaps, order dependence and discontinuities (count grid cells covered by exactly one rule, none, or several).
+
+S4. SPH verification (criterion 5)
+- Resolution convergence (scripts/sph-convergence.mjs plus tests/validation/phase8-sph-convergence.test.mjs, with a fast low-N tier for the quick run and a full optional tier): N = 500, 1500, 3000, 5000, 10000; at least 5 seeds each; Earth-Theia and one other preset; mean and standard deviation of largest remnant, disk mass, escaped mass, total energy and angular momentum; the observed trend and a Richardson-type estimate only where the data support it; pass criteria with justification tied to the dossier. Warn explicitly that convergence of this reduced model is numerical consistency, not proof of physical accuracy.
+- Analytic hydro problems run directly against _stepKernel (self-gravity and cooling off; explain any boundary workaround such as a long slab with ghost particles or reflecting walls, and be honest if the kernel cannot host a given problem): (1) Sod shock tube vs the exact Riemann solution, L1 error and a resolution-tied criterion; (2) Sedov-Taylor blast wave shock radius history using the dossier's confirmed constant; (3) a polytropic hydrostatic sphere vs the Lane-Emden solution (for n = 1, theta = sin(xi)/xi), equilibrium over several dynamical times and radial velocity noise; (4) optionally Evrard collapse or Kelvin-Helmholtz. For each: setup, analytic reference, error metric, threshold, and the honest result you expect; if the model cannot pass, say so and say what that means for the claims.
+- Conservation during particle evolution: mass, linear and angular momentum, energy per step with artificial viscosity and cooling as explicit energy terms, over long runs and across the monopole threshold (N = 1000 vs 1001 for the same physical setup; report the discrepancy).
+- Gravity accuracy: compare the monopole approximation against direct summation at N = 1500 for the same snapshot (force-error median, 95th and 99th percentile) and state the implication for disk-mass results.
+
+S5. Material physics (criterion 6)
+- OPT-IN Tillotson EOS in the particle step for at least basalt/granite, iron and ice/water, with parameter tables taken only from CONFIRMED dossier entries (source key and location per coefficient). Include the compressed, expanded-hot and expanded-cold branches and the blending function. Tests: P(rho0, u = 0) per the documented reference, continuity across branch boundaries, monotonicity in density at fixed energy within the valid range, positive sound speed, and a comparison of impact outcomes with the default EOS over the five colliding presets (largest remnant, disk mass, peak-temperature proxy, escaped mass). Keep the default EOS unchanged. If any coefficient is not confirmed, leave the material disabled and listed as BLOCKED.
+- Shock diagnostics: Rankine-Hugoniot jump conditions with linear U_s = C + s u_p coefficients from the dossier; peak shock pressure per preset by planar impedance matching (stated as an approximation); compare with the particle-based peak pressure/temperature and report the disagreement honestly.
+- Melt and vaporisation diagnostics (thresholds from the dossier) as DIAGNOSTICS ONLY, not feeding back into the dynamics; update the README sentence about the 1.8 x Q'*_RD threshold accordingly.
+- A short, sourced paragraph on what M-ANEOS would add and why it is not feasible in the browser, plus the reduced-order alternative chosen, so the scope exclusion is documented and justified.
+
+S6. Orbital cross-code validation (criterion 2)
+- An opt-in trajectory-export helper (JSON: state vectors, time, energy, L) for two-body and three-body runs, with a round-trip test.
+- scripts/rebound_compare.py with REBOUND (IAS15; WHFast for long runs) using identical initial conditions: circular, eccentric (e = 0.3, 0.7, 0.95), hyperbolic flyby, parabolic, and the Sun/Jupiter third-body cases. Compute position, energy, angular momentum and period error over 1, 10 and 100+ orbits for both CollisionLab integrators at several tolerance settings; output CSV and matplotlib figures; acceptance thresholds justified from the dossier (RQ6). Add an analytic Kepler reference test in Node needing no Python (period, eccentricity vector, energy, angular momentum over 100+ orbits).
+- A SWIFT workflow outline and a GADGET-2 outline with the honest caveat that they validate orbital dynamics (and hydrodynamics only if configured with a planetary EOS and self-gravity), not CollisionLab's impact outcomes. State plainly what the REBOUND comparison does and does not validate.
+
+S7. Uncertainty quantification and sensitivity (criterion 8)
+- scripts/uq-sensitivity.mjs: Monte-Carlo propagation of input uncertainties through the analytic pipeline (and a small bounded set through the particle model) giving distributions of Q_R/Q'*_RD, outcome id and largest-remnant fraction per preset; one-at-a-time sensitivity and a variance-based ranking (Morris or Sobol, seeded, run time of a few minutes at most) with a tornado-style table, sample sizes and seeds printed, and honest interpretation of limits.
+
+S8. Numerical convergence and reproducibility (criterion 1)
+- Timestep convergence (10 s, 5 s, 2.5 s, 1.25 s and the adaptive default): impact velocity, closest approach, contact time, energy drift and final classification; the observed order of convergence per integrator and the quantified reversibility loss with variable steps. Do not repeat the existing dt test; extend it to these quantities and tabulate.
+- Determinism: identical results across two runs and across Node 20 and 22 with the same seeds (floating-point tolerance stated); record the environment (Node, OS, CPU) in the results JSON.
+
+S9. Pipeline, claims-evidence matrix and report (criterion 9)
+- `npm run validate:all` running every Node-runnable test and script, writing tests/validation/results/*.json and a single docs/VALIDATION_REPORT.md generated by scripts/make-validation-report.mjs: purpose, model description, assumptions, verification results, validation results with uncertainties, unverified items, limitations, validity envelope (mass, velocity, angle, composition and mass-ratio ranges where outputs are trustworthy vs illustrative), versions, seeds and reproduction steps. Optional Python steps documented separately. Include the source table from the dossier as the bibliography.
+- docs/CLAIMS_EVIDENCE_MATRIX.md: every scientific claim in README.md, SECURITY.md, walkthrough.md, metadata.json and the UI strings in index.html (find them by search) mapped to the evidence (test or result file and source key), the status (Verified | Partially verified | Unverified | Out of scope) and corrected wording where the claim exceeds the evidence. Provide the patches for any wording that must change.
+- A one-sentence and a one-paragraph honest description of what CollisionLab is scientifically, and the 10 hardest questions a sceptical reviewer would ask, with honest answers.
+
+S10. CLOSING SECTION (always complete this; never skip it)
+- Re-score every criterion with evidence. Separate "earned by artifacts present", "pending my run" and "pending my verification of [verify] rows"; show the formula and the resulting provisional score. State precisely what I must do to reach 95, in priority order with estimated effort (for example: verify N benchmark rows, run the REBOUND script, record baselines), and what would still keep the score below 95 afterwards.
+- DELIVERY STATUS table and FOLLOW-UP PROMPT (see the directive).
+
+OUTPUT ORDER AND FORMAT
+1. Budget plan and MANIFEST.
+2. Part A: tool check, search log, source table, fact tables, discrepancy table, newest results, "could not be established" list, and the research gate.
+3. A one-paragraph honest summary of what the research changed about the plan.
+4. Rubric table with the CURRENT score per criterion and evidence, then a gap table: ID | Gap | Evidence (file/function) | Work package | Points at stake.
+5. Part B implementation. For each NEW file give the complete content in a fenced block labelled with its path. For EXISTING files use patches in exactly this form with enough context that FIND is unique:
+   FILE: <path>
+   FIND: <exact existing text>
+   REPLACE: <new text>
+   Never reprint untouched code. One line of explanation per patch. List production-code changes separately with the CSP hash reminder.
+6. package.json "scripts" and "devDependencies" additions in full, plus requirements.txt (rebound, numpy, matplotlib).
+7. Closing section, in this order: provisional score with earned/pending split and the path to 95; DELIVERY STATUS table; FOLLOW-UP PROMPT; "Run this" checklist (exact commands in order, expected output of each, which numbers to paste back); VERIFY_CHECKLIST content and the honest dataset count; the updated claims-evidence matrix; a "Verify yourself" list of the 15 highest-impact facts or coefficients with source URLs and exact locations; assumptions table; self-critique (max 12 lines: weakest claims, thresholds that may be too loose or too strict, tests that would pass without proving the claim, risks to existing behaviour or the CSP/test suite, and every statement I must check in a paper).
+
+HONESTY RULES
+- No claim without a retrieved source. No invented DOIs, page numbers, table or equation numbers, or coefficients. When unsure, write "[verify]".
+- Mark each statement [Retrieved: key], [Derived by me], [Verified from code], [Assumption/Unverified] or [Needs runtime test].
+- Never present the result as "validated" unless a comparison actually exists, and never claim "95%" or "research-grade". The score stays provisional until I run the tests and check the [verify] items.
+
+GO. Begin now with the budget plan and A0, and do not stop until the closing section, DELIVERY STATUS and FOLLOW-UP PROMPT have been printed.

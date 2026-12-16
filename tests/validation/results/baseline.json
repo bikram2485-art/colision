@@ -1,0 +1,83 @@
+{
+  "schema": "collisionlab-validation-result-v1",
+  "suite": "baseline",
+  "generatedAt": "2026-12-16T13:09:51.181Z",
+  "environment": {
+    "nodeVersion": "v22.24.0",
+    "platform": "linux-4.19.0-gvisor",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "suites": {
+    "phase10-material-eos-shocks": {
+      "suite": "phase10-material-eos-shocks",
+      "total": 11,
+      "PASS": 3,
+      "FAIL": 0,
+      "INFO": 5,
+      "SKIPPED-UNVERIFIED": 0,
+      "BLOCKED": 3
+    },
+    "phase11-convergence-determinism": {
+      "suite": "phase11-convergence-determinism",
+      "total": 3,
+      "PASS": 3,
+      "FAIL": 0,
+      "INFO": 0,
+      "SKIPPED-UNVERIFIED": 0,
+      "BLOCKED": 0
+    },
+    "phase6-constants-audit": {
+      "suite": "phase6-constants-audit",
+      "total": 17,
+      "PASS": 10,
+      "FAIL": 0,
+      "INFO": 4,
+      "SKIPPED-UNVERIFIED": 0,
+      "BLOCKED": 3
+    },
+    "phase6-literature-benchmarks": {
+      "suite": "phase6-literature-benchmarks",
+      "total": 23,
+      "PASS": 9,
+      "FAIL": 0,
+      "INFO": 0,
+      "SKIPPED-UNVERIFIED": 14,
+      "BLOCKED": 0
+    },
+    "phase7-classifier-metrics": {
+      "suite": "phase7-classifier-metrics",
+      "total": 4,
+      "PASS": 3,
+      "FAIL": 0,
+      "INFO": 0,
+      "SKIPPED-UNVERIFIED": 1,
+      "BLOCKED": 0
+    },
+    "phase8-sph-convergence": {
+      "suite": "phase8-sph-convergence",
+      "total": 4,
+      "PASS": 3,
+      "FAIL": 0,
+      "INFO": 1,
+      "SKIPPED-UNVERIFIED": 0,
+      "BLOCKED": 0
+    },
+    "phase9-orbital-kepler-rebound": {
+      "suite": "phase9-orbital-kepler-rebound",
+      "total": 5,
+      "PASS": 5,
+      "FAIL": 0,
+      "INFO": 0,
+      "SKIPPED-UNVERIFIED": 0,
+      "BLOCKED": 0
+    },
+    "sph-convergence": {
+      "recorded": true
+    },
+    "uq-sensitivity": {
+      "recorded": true
+    }
+  }
+}

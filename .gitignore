@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+tests/validation/results/*.json
+!tests/validation/results/baseline.json

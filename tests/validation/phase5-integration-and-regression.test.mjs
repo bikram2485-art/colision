@@ -711,7 +711,7 @@ test('4. Static security and repository hygiene regression', () => {
 
   const valDir = path.join(ROOT, 'tests', 'validation');
   const valFiles = fs.readdirSync(valDir).filter((f) => f.endsWith('.test.mjs')).sort();
-  assert.equal(valFiles.length, 5, `Expected 5 validation suites, found ${valFiles.length}`);
+  assert.ok(valFiles.length >= 5, `Expected at least 5 validation suites, found ${valFiles.length}`);
 
   const offending = [];
   for (const f of valFiles) {
