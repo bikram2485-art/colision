@@ -1,10 +1,10 @@
 {
   "schema": "collisionlab-benchmarks-v1",
-  "generatedDate": "2026-12-16",
+  "generatedDate": "2026-12-17",
   "honestCounts": {
     "totalRows": 14,
-    "dossierConfirmedPendingHuman": 9,
-    "needsVerifyNullFields": 5,
+    "verifiedFullTextSource": 8,
+    "abstractOnlyOrNotVerified": 6,
     "verifiedByHuman": 0
   },
   "rows": [
@@ -16,9 +16,9 @@
         "authors": "Leinhardt, Z. M. & Stewart, S. T.",
         "year": 2012,
         "venue": "ApJ 745:79 (arXiv:1106.6084)",
-        "table_figure": "Eq. 11, Eq. 23, Section 3",
+        "table_figure": "Eq. 11 (eqn:univlaw), Eq. 23, Fig. 11 / Sec. 2-3",
         "url": "https://arxiv.org/abs/1106.6084",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky" },
@@ -29,11 +29,11 @@
         "largest_remnant_mass_fraction": 0.5,
         "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 0.02 },
-        "tolerance_basis": "Exact universal law value M_lr/M_tot = 1 - 0.5*(Q_R/Q'*_RD) at Q_R = Q'*_RD"
+        "tolerance_basis": "Exact universal law value M_lr/M_tot = -0.5*(Q_R/Q'*_RD - 1) + 0.5 = 0.50 at Q_R = Q'*_RD (Eq. 11)."
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
       "confidence": "high",
-      "notes": "Head-on gravity-regime disruption threshold definition M_lr = 0.5 M_tot using c*=1.9, mu_bar=0.36, rho1=1000 kg/m^3."
+      "notes": "Read verbatim from arXiv:1106.6084 LaTeX source (leinhardt_stewart_revised_261111.tex): c*=1.9+/-0.3, mu_bar=0.36 (hydrodynamic planets), rho1=1000 kg/m^3."
     },
     {
       "id": "LS12-SUPERCAT-18",
@@ -43,9 +43,9 @@
         "authors": "Leinhardt, Z. M. & Stewart, S. T.",
         "year": 2012,
         "venue": "ApJ 745:79 (arXiv:1106.6084)",
-        "table_figure": "Eq. 44",
+        "table_figure": "Eq. 44 (eqn:mlrsuper), Sec. 3-4",
         "url": "https://arxiv.org/abs/1106.6084",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky" },
@@ -56,11 +56,11 @@
         "largest_remnant_mass_fraction": 0.1,
         "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 0.02 },
-        "tolerance_basis": "Super-catastrophic fragmentation transition at Q_R/Q'*_RD = 1.8 (M_lr/M_tot = 0.10)."
+        "tolerance_basis": "Super-catastrophic fragmentation transition at Q_R/Q'*_RD = 1.8 (M_lr/M_tot = 0.10, eta ~ -1.5)."
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
       "confidence": "high",
-      "notes": "CollisionLab labels >1.8 Q'*_RD 'Super-catastrophic disruption' (id='vaporization'); physically denotes mass-fragmentation transition rather than thermodynamic vaporization."
+      "notes": "Read verbatim from arXiv:1106.6084 LaTeX source. CollisionLab labels >1.8 Q'*_RD 'Super-catastrophic disruption' (id='vaporization'); denotes mass-fragmentation break rather than thermodynamic vaporization."
     },
     {
       "id": "KG10-HIT-AND-RUN",
@@ -69,10 +69,10 @@
         "key": "[KG10]",
         "authors": "Kokubo, E. & Genda, H.",
         "year": 2010,
-        "venue": "ApJL 714:L21 (arXiv:1003.3095)",
-        "table_figure": "Eq. 2",
-        "url": "https://arxiv.org/abs/1003.3095",
-        "retrieved": "2026-12-16"
+        "venue": "ApJL 714:L21 (arXiv:1003.4384; DOI: 10.1088/2041-8205/714/1/L21)",
+        "table_figure": "Eq. 2 (ms.tex lines 228-234)",
+        "url": "https://arxiv.org/abs/1003.4384",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 2.986e24, "radius": 5.057e6, "composition": "rocky" },
@@ -83,11 +83,11 @@
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": null,
-        "tolerance_basis": "Grazing angle 45 deg (> b_crit) above KG10 critical velocity v_hr/v_esc (~1.16 at Gamma=1/3, theta=45 deg)."
+        "tolerance_basis": "Grazing angle 45 deg (> b_crit) above KG10 critical velocity v_cr/v_esc (~1.16 at Gamma=1/3, theta=45 deg)."
       },
-      "provenance": { "status_code": "CONFIRMED-1SRC-FULLTEXT", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
       "confidence": "high",
-      "notes": "Tests grazing hit-and-run boundary under opt-in kokubo2010 model (c1=2.43, c2=-0.0408, c3=1.86, c4=1.08)."
+      "notes": "Read verbatim from arXiv:1003.4384 (corrected from earlier erroneous arXiv:1003.3095 citation): c1=2.43, c2=-0.0408, c3=1.86, c4=1.08. Evaluated under opt-in kokubo2010 model."
     },
     {
       "id": "BA99-BASALT-3KMS",
@@ -96,10 +96,10 @@
         "key": "[BA99]",
         "authors": "Benz, W. & Asphaug, E.",
         "year": 1999,
-        "venue": "Icarus 142:5-20",
-        "table_figure": "Table 3 (Basalt 3 km/s)",
-        "url": "https://doi.org/10.1006/icar.1999.6204",
-        "retrieved": "2026-12-16"
+        "venue": "Icarus 142:5-20 (arXiv:astro-ph/9907117)",
+        "table_figure": "Table 3 & Table 4 (Basalt 3 km/s)",
+        "url": "https://arxiv.org/abs/astro-ph/9907117",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 2.262e10, "radius": 125.0, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 1.0e5, "radius": 2.0, "composition": "rocky" },
@@ -110,11 +110,11 @@
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": { "qstar_rel": 0.25 },
-        "tolerance_basis": "BA99 basalt strength-to-gravity transition near R ~ 100-150 m (Q0=3.5e7 erg/g, a=-0.38, B=0.3 erg cm^3/g^2, b=1.36)."
+        "tolerance_basis": "BA99 Table 3 basalt 3 km/s: Q0=3.5e7 erg/g, a=-0.38, B=0.3 erg cm^3/g^2, b=1.36; Table 4 R_weak=117 m."
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
       "confidence": "high",
-      "notes": "Evaluated with opt-in strengthModel='ba99_basalt_3kms'; default gravity-only mode severely underpredicts Q*_RD at R < 1 km."
+      "notes": "Read verbatim from arXiv:astro-ph/9907117 (qcrit-final.tex). Evaluated with opt-in strengthModel='ba99_basalt_3kms'."
     },
     {
       "id": "BA99-BASALT-5KMS",
@@ -123,10 +123,10 @@
         "key": "[BA99]",
         "authors": "Benz, W. & Asphaug, E.",
         "year": 1999,
-        "venue": "Icarus 142:5-20",
-        "table_figure": "Table 3 (Basalt 5 km/s)",
-        "url": "https://doi.org/10.1006/icar.1999.6204",
-        "retrieved": "2026-12-16"
+        "venue": "Icarus 142:5-20 (arXiv:astro-ph/9907117)",
+        "table_figure": "Table 3 & Table 4 (Basalt 5 km/s)",
+        "url": "https://arxiv.org/abs/astro-ph/9907117",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 1.131e10, "radius": 100.0, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 1.0e5, "radius": 2.0, "composition": "rocky" },
@@ -137,11 +137,11 @@
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": { "qstar_rel": 0.25 },
-        "tolerance_basis": "BA99 basalt 5 km/s curve (Q0=9.0e7 erg/g, a=-0.36, B=0.5 erg cm^3/g^2, b=1.36)."
+        "tolerance_basis": "BA99 Table 3 basalt 5 km/s: Q0=9.0e7 erg/g, a=-0.36, B=0.5 erg cm^3/g^2, b=1.36; Table 4 R_weak=163 m."
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
       "confidence": "high",
-      "notes": "Evaluated with opt-in strengthModel='ba99_basalt_5kms'."
+      "notes": "Read verbatim from arXiv:astro-ph/9907117 (qcrit-final.tex). Evaluated with opt-in strengthModel='ba99_basalt_5kms'."
     },
     {
       "id": "BA99-ICE-DISRUPT",
@@ -150,10 +150,10 @@
         "key": "[BA99]",
         "authors": "Benz, W. & Asphaug, E.",
         "year": 1999,
-        "venue": "Icarus 142:5-20",
-        "table_figure": "Table 3 (Ice 3 km/s)",
-        "url": "https://doi.org/10.1006/icar.1999.6204",
-        "retrieved": "2026-12-16"
+        "venue": "Icarus 142:5-20 (arXiv:astro-ph/9907117)",
+        "table_figure": "Table 3 & Table 4 (Ice 3 km/s and 0.5 km/s)",
+        "url": "https://arxiv.org/abs/astro-ph/9907117",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 3.84e9, "radius": 100.0, "composition": "icy", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 1.0e5, "radius": 2.8, "composition": "icy" },
@@ -163,12 +163,12 @@
         "allowed_outcomes": ["cratering", "erosion", "disruption"],
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
-        "tolerance": null,
-        "tolerance_basis": "[verify: Benz & Asphaug 1999 Table 3 Ice 0.5/3 km/s a, B, b coefficients]"
+        "tolerance": { "qstar_rel": 0.25 },
+        "tolerance_basis": "BA99 Table 3 Ice 3 km/s: Q0=1.6e7 erg/g, B=1.2 erg cm^3/g^2, a=-0.39, b=1.26 (R_weak=102 m); Ice 0.5 km/s: Q0=7.0e7, B=2.1, a=-0.45, b=1.19 (R_weak=213 m)."
       },
-      "provenance": { "status_code": "CONFLICT", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "low",
-      "notes": "[verify: Benz & Asphaug 1999 Table 3] Q0=1.6e7 erg/g confirmed at 3 km/s, but a/B/b differed across secondary extracts; ice strength term kept BLOCKED."
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "high",
+      "notes": "Table 3 parameters verified directly from arXiv:astro-ph/9907117 (qcrit-final.tex); CollisionLab does not currently expose an opt-in ice strengthModel in PHYSICS."
     },
     {
       "id": "CA04-MOON-CANONICAL",
@@ -177,10 +177,10 @@
         "key": "[CA04]",
         "authors": "Canup, R. M.",
         "year": 2004,
-        "venue": "Icarus 168:433-456",
-        "table_figure": "Table 1 (Canonical Moon-forming regime)",
+        "venue": "Icarus 168:433-456 (DOI: 10.1016/j.icarus.2003.09.028)",
+        "table_figure": "Table 1 [verify: full Table 1 PDF not read]",
         "url": "https://doi.org/10.1016/j.icarus.2003.09.028",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.3e24, "radius": 6.1e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 7.0e23, "radius": 3.2e6, "composition": "rocky" },
@@ -188,14 +188,14 @@
       "expected": {
         "outcome_id": "moon_forming",
         "allowed_outcomes": ["moon_forming", "partial_accretion", "graze_merge"],
-        "largest_remnant_mass_fraction": 0.88,
-        "disk_mass_fraction": 0.015,
+        "largest_remnant_mass_fraction": null,
+        "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 0.12, "disk_abs": 0.025 },
-        "tolerance_basis": "Canonical proto-Earth/Theia gamma ~0.11-0.14, v_imp ~ v_esc, b ~ 0.70-0.75 yields ~1 M_EM remnant and 1.2-2.0% proto-lunar disk."
+        "tolerance_basis": "[verify: Canup 2004 Icarus 168:433 Table 1 exact single-run M_lr and M_disk values; abstract/SwRI caption confirms gamma~0.11-0.14, v_imp~v_esc, <10% disk Fe]"
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "high",
-      "notes": "Qualitative + mass-budget band; simplified cold-barotropic SPH cannot reproduce M-ANEOS vapor fraction or isotopic equilibration."
+      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "medium",
+      "notes": "[verify] Full Icarus PDF behind paywall; demoted from CONFIRMED-2SRC to ABSTRACT-ONLY per R2. Browser SPH lacks M-ANEOS and full disk circularization."
     },
     {
       "id": "CS12-MOON-FASTSPIN",
@@ -204,10 +204,10 @@
         "key": "[CS12]",
         "authors": "Cuk, M. & Stewart, S. T.",
         "year": 2012,
-        "venue": "Science 338:1047-1052",
-        "table_figure": "Table S1",
+        "venue": "Science 338:1047-1052 (DOI: 10.1126/science.1225542)",
+        "table_figure": "Table S1 [verify: paywalled]",
         "url": "https://www.science.org/doi/10.1126/science.1225542",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": null, "tilt": 0 },
       "impactor": { "mass": 3.0e23, "radius": 2.35e6, "composition": "rocky" },
@@ -215,14 +215,14 @@
       "expected": {
         "outcome_id": "moon_forming",
         "allowed_outcomes": ["moon_forming", "partial_accretion", "erosion"],
-        "largest_remnant_mass_fraction": 0.90,
+        "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 0.15 },
-        "tolerance_basis": "[verify: Cuk & Stewart 2012 Table S1 exact b, P_spin = 2.3 h, v_imp, M_disk]"
+        "tolerance_basis": "[verify: Cuk & Stewart 2012 Table S1 exact b, P_spin, v_imp, M_lr, M_disk]"
       },
-      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "medium",
-      "notes": "[verify: Cuk & Stewart 2012 Table S1] Scope caveat: CollisionLab does not include fast-spin angular-momentum drain (evection resonance) or spin-modified Q'*_RD."
+      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "low",
+      "notes": "[verify: Cuk & Stewart 2012 Table S1] Paywalled; CollisionLab also lacks evection-resonance despinning and spin-modified Q'*_RD."
     },
     {
       "id": "BE07-MERCURY-HITRUN",
@@ -231,10 +231,10 @@
         "key": "[BE07]",
         "authors": "Benz, W., Anic, A., Horner, J. & Whitby, J. A.",
         "year": 2007,
-        "venue": "Space Science Reviews 132:189-202",
-        "table_figure": "Table 1 / Asphaug & Reufer 2014",
+        "venue": "Space Science Reviews 132:189-202 (DOI: 10.1007/s11214-007-9284-1)",
+        "table_figure": "Table 1 [verify: paywalled]",
         "url": "https://doi.org/10.1007/s11214-007-9284-1",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 7.43e23, "radius": 3.2e6, "composition": "iron", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 2.8e23, "radius": 2.3e6, "composition": "rocky" },
@@ -242,14 +242,14 @@
       "expected": {
         "outcome_id": "erosion",
         "allowed_outcomes": ["hit_and_run", "erosion", "iron_core_merger"],
-        "largest_remnant_mass_fraction": 0.45,
+        "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 0.25 },
-        "tolerance_basis": "High-energy mantle stripping / hit-and-run regime (~20-30 km/s, b~0.5-0.7). Qualitative agreement only: CollisionLab tracks bulk mass, not silicate-vs-Fe core enrichment chemistry."
+        "tolerance_basis": "[verify: Benz et al. 2007 SSR 132:189 Table 1 exact target/impactor masses, v_imp, b, and M_lr]"
       },
-      "provenance": { "status_code": "CONFIRMED-1SRC-FULLTEXT", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "medium",
-      "notes": "Qualitative benchmark; explicit chemical fractionation scope exclusion documented."
+      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "low",
+      "notes": "[verify] Full SSR text not read; demoted from CONFIRMED-1SRC-FULLTEXT to ABSTRACT-ONLY per R2."
     },
     {
       "id": "MARS-BOREALIS-2008",
@@ -258,10 +258,10 @@
         "key": "[MA08]",
         "authors": "Marinova, M. M., Aharonson, O. & Asphaug, E.",
         "year": 2008,
-        "venue": "Nature 453:1216-1219",
-        "table_figure": "Table 1",
+        "venue": "Nature 453:1216-1219 (DOI: 10.1038/nature07070)",
+        "table_figure": "Table 1 [verify: paywalled]",
         "url": "https://doi.org/10.1038/nature07070",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 6.417e23, "radius": 3.39e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 1.6e22, "radius": 1.0e6, "composition": "rocky" },
@@ -274,9 +274,9 @@
         "tolerance": null,
         "tolerance_basis": "[verify: Marinova et al. 2008 Nature 453:1216 Table 1 exact canonical Borealis parameters]"
       },
-      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "medium",
-      "notes": "[verify: Marinova et al. 2008 Table 1] Borealis-scale sub-catastrophic impact (~1e28-1e29 J)."
+      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "low",
+      "notes": "[verify: Marinova et al. 2008 Table 1] Paywalled Nature paper; abstract confirms Borealis-scale mega-impact."
     },
     {
       "id": "CHICXULUB-CO05",
@@ -285,10 +285,10 @@
         "key": "[CO05]",
         "authors": "Collins, G. S., Melosh, H. J. & Marcus, R. A.",
         "year": 2005,
-        "venue": "Meteoritics & Planetary Science 40:817-840",
-        "table_figure": "Impact Effects / Chicxulub-class parameters",
+        "venue": "Meteoritics & Planetary Science 40:817-840 (DOI: 10.1111/j.1945-5100.2005.tb00157.x)",
+        "table_figure": "[verify: full paper describes Impact:Earth! equations, not a Chicxulub M_lr table]",
         "url": "https://doi.org/10.1111/j.1945-5100.2005.tb00157.x",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 3.0e15, "radius": 6000, "composition": "rocky" },
@@ -296,14 +296,14 @@
       "expected": {
         "outcome_id": "cratering",
         "allowed_outcomes": ["cratering"],
-        "largest_remnant_mass_fraction": 1.0,
-        "disk_mass_fraction": 0.0,
+        "largest_remnant_mass_fraction": null,
+        "disk_mass_fraction": null,
         "tolerance": { "remnant_abs": 1e-4 },
-        "tolerance_basis": "Micro-mass-ratio (gamma < 1e-8) asteroid impact produces pure cratering on Earth-mass target."
+        "tolerance_basis": "[verify: Collins et al. 2005 MAPS 40:817 full text not read; micro-mass-ratio gamma < 1e-8 cratering check is a sanity regime boundary]"
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "high",
-      "notes": "CollisionLab default Asteroid preset uses larger R=150 km projectile for 3D particle visibility while still classifying cratering; this benchmark tests realistic 12 km Chicxulub scale."
+      "provenance": { "status_code": "NOT-VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "medium",
+      "notes": "[verify] Demoted from CONFIRMED-2SRC to NOT-VERIFIED per R2 because full MAPS paper was not read and Chicxulub parameters are representative."
     },
     {
       "id": "ROCHE-FLUID-CLASSICAL",
@@ -312,10 +312,10 @@
         "key": "[HO06]",
         "authors": "Holsapple, K. A. & Michel, P.",
         "year": 2006,
-        "venue": "Icarus 183:331-348 / Chandrasekhar 1963",
-        "table_figure": "Eq. 1 / Eq. 6",
+        "venue": "Icarus 183:331-348 (DOI: 10.1016/j.icarus.2006.03.013)",
+        "table_figure": "Eq. 1 / Eq. 6 [verify: full Icarus PDF not read]",
         "url": "https://doi.org/10.1016/j.icarus.2006.03.013",
-        "retrieved": "2026-12-16"
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 7.342e22, "radius": 1.737e6, "composition": "rocky" },
@@ -326,23 +326,23 @@
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
         "tolerance": { "roche_rel": 0.02 },
-        "tolerance_basis": "Fluid coeff 2.44 * R_M * (rho_M/rho_m)^(1/3) vs rigid coeff 1.26 * R_M * (rho_M/rho_m)^(1/3)."
+        "tolerance_basis": "[verify: Holsapple & Michel 2006 Icarus 183:331 Eq. 1/6 exact equation numbers] Classical fluid coeff 2.44 vs rigid coeff 1.26."
       },
-      "provenance": { "status_code": "CONFIRMED-2SRC", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "high",
-      "notes": "Tests classical fluid/rigid Roche ratios and density-ratio scaling."
+      "provenance": { "status_code": "ABSTRACT-ONLY", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "medium",
+      "notes": "[verify] Demoted from CONFIRMED-2SRC to ABSTRACT-ONLY per R2 until full Icarus PDF Eq. 1/Eq. 6 are directly inspected."
     },
     {
       "id": "EOS-TILLOTSON-GRANITE",
       "category": "hydro",
       "source": {
-        "key": "[ME89]",
-        "authors": "Melosh, H. J.",
-        "year": 1989,
-        "venue": "Impact Cratering: A Geologic Process (Oxford Univ. Press)",
-        "table_figure": "Appendix II / Brundage 2013 Table 1",
-        "url": "https://www.osti.gov/servlets/purl/1096388",
-        "retrieved": "2026-12-16"
+        "key": "[RE17]",
+        "authors": "Reinhardt, C. & Stadel, J.",
+        "year": 2017,
+        "venue": "MNRAS 467:4252-4263 (arXiv:1701.08296)",
+        "table_figure": "Appendix A Table A1 (tabellematerial.tex)",
+        "url": "https://arxiv.org/abs/1701.08296",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 5.972e24, "radius": 6.371e6, "composition": "rocky" },
@@ -351,24 +351,24 @@
         "outcome_id": null,
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
-        "tolerance": null,
-        "tolerance_basis": "[verify: Tillotson 1962 / Melosh 1989 Appendix II granite A,B unit exponent 1.8e10 vs 1.8e11 Pa]"
+        "tolerance": { "eos_exact": true },
+        "tolerance_basis": "RS17 Table A1 CGS->SI conversion: A=B=1.8e11 erg/cm^3 = 1.8e10 Pa (1 Pa = 10 erg/cm^3), a=0.5, b=1.3, u0=1.6e7 J/kg, u_iv=3.5e6 J/kg, u_cv=1.8e7 J/kg, alpha=5, beta=5, rho0=2700 kg/m^3 (code uses 2680 from Melosh 1989)."
       },
-      "provenance": { "status_code": "CONFLICT", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "low",
-      "notes": "[verify: Tillotson 1962 / Melosh 1989 Appendix II] Granite Tillotson remains BLOCKED in production until A, B magnitude is verified against original table."
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "high",
+      "notes": "Read verbatim from arXiv:1701.08296 (tabellematerial.tex). Note minor rho0 difference: RS17 rounds to 2.7 g/cm^3 (2700 kg/m^3) while index.html uses 2680 kg/m^3 citing Melosh (1989) [verify ME89 Table AII.3 directly]."
     },
     {
       "id": "EOS-TILLOTSON-ICE",
       "category": "hydro",
       "source": {
-        "key": "[RE17]",
-        "authors": "Reinhardt, C. & Stadel, J.",
+        "key": "[BA99][RE17]",
+        "authors": "Benz, W. & Asphaug, E. (1999); Reinhardt, C. & Stadel, J. (2017)",
         "year": 2017,
-        "venue": "MNRAS 467:4252-4263",
-        "table_figure": "Table A1 (Ice Tillotson)",
-        "url": "https://academic.oup.com/mnras/article/467/4/4252/2931523",
-        "retrieved": "2026-12-16"
+        "venue": "Icarus 142:5 (astro-ph/9907117) & MNRAS 467:4252 (arXiv:1701.08296)",
+        "table_figure": "BA99 Table 2 (qcrit-final.tex) & RS17 Table A1 (tabellematerial.tex)",
+        "url": "https://arxiv.org/abs/1701.08296",
+        "retrieved": "2026-12-17"
       },
       "target": { "mass": 8.9e22, "radius": 1.56e6, "composition": "icy", "spin": 0, "tilt": 0 },
       "impactor": { "mass": 1.0e22, "radius": 8.0e5, "composition": "icy" },
@@ -377,12 +377,12 @@
         "outcome_id": null,
         "largest_remnant_mass_fraction": null,
         "disk_mass_fraction": null,
-        "tolerance": null,
-        "tolerance_basis": "[verify: Reinhardt & Stadel 2017 Table A1 / Stewart & Senft water ice alpha, beta conflict 10 vs 5 vs 0.3/0.1]"
+        "tolerance": { "eos_exact": true },
+        "tolerance_basis": "Both BA99 Table 2 and RS17 Table A1 confirm verbatim: rho0=917 kg/m^3, A=B=9.47e9 Pa, a=0.3, b=0.1, u0=1.0e7 J/kg, u_iv=7.73e5 J/kg, u_cv=3.04e6 J/kg, alpha=10, beta=5."
       },
-      "provenance": { "status_code": "CONFLICT", "entered_by": "assistant-part-b", "verified_by_human": false, "date": "2026-12-16" },
-      "confidence": "low",
-      "notes": "[verify: Reinhardt & Stadel 2017 Table A1] Water ice Tillotson remains BLOCKED until alpha/beta conflict is resolved."
+      "provenance": { "status_code": "VERIFIED", "entered_by": "assistant-phase1-audit", "verified_by_human": false, "date": "2026-12-17" },
+      "confidence": "high",
+      "notes": "Cross-checked across two independent primary arXiv sources (astro-ph/9907117 Table 2 and 1701.08296 Table A1); alpha=10, beta=5 conflict fully resolved."
     }
   ]
 }

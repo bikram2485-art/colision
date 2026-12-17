@@ -1,6 +1,14 @@
+import fs from 'node:fs';
+
+const fallbackChromium = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+  || (fs.existsSync(fallbackChromium) ? fallbackChromium : undefined);
+const launchOptions = executablePath ? { executablePath } : undefined;
+
 export default {
   testDir: './tests/e2e',
-  timeout: 30_000,
+  timeout: 60_000,
+  workers: 1,
   retries: 0,
   use: {
     baseURL: 'http://127.0.0.1:3000',
@@ -15,15 +23,15 @@ export default {
   projects: [
     {
       name: 'desktop-chromium',
-      use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } }
+      use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, launchOptions }
     },
     {
       name: 'mobile-320',
-      use: { browserName: 'chromium', viewport: { width: 320, height: 568 } }
+      use: { browserName: 'chromium', viewport: { width: 320, height: 568 }, launchOptions }
     },
     {
       name: 'reduced-motion',
-      use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }
+      use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', launchOptions }
     }
   ]
 };

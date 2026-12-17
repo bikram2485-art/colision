@@ -10,8 +10,18 @@ assert.ok(bodyMatch, 'index.html must contain <body>');
 const bodyHtml = bodyMatch[0].replace(/<script[\s\S]*?<\/script>/gi, '');
 const cleanBodyHtml = bodyHtml.replace(/<!--[\s\S]*?-->/g, '');
 const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/i);
-assert.ok(styleMatch, 'index.html must contain <style>');
-const css = styleMatch[1];
+const linkedCssHrefs = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/gi)].map((m) => m[1]);
+const css = styleMatch
+  ? styleMatch[1]
+  : linkedCssHrefs
+      .map((href) => {
+        const rel = href.startsWith('/') ? href.slice(1) : href;
+        const p = path.join(ROOT, rel);
+        assert.ok(fs.existsSync(p), `Missing linked stylesheet: ${rel}`);
+        return fs.readFileSync(p, 'utf8');
+      })
+      .join('\n');
+assert.ok(css.length > 0, 'Expected CSS in <style> or linked <link rel="stylesheet">');
 const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/i);
 assert.ok(scriptMatch, 'index.html must contain inline <script>');
 const js = scriptMatch[1];

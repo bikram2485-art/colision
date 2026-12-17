@@ -1,6 +1,6 @@
 # CollisionLab — Verification & Validation Report
 
-*Generated automatically by `scripts/make-validation-report.mjs` on 2026-12-17T13:43:02.947Z.*
+*Generated automatically by `scripts/make-validation-report.mjs` on 2026-12-17T14:52:50.103Z.*
 
 ## 1. Scientific Purpose & Model Scope
 
@@ -34,8 +34,10 @@ CollisionLab is an interactive, browser-based educational and exploratory planet
 ## 4. Literature Benchmark Verification Status
 
 - **Total rows in `benchmarks.json`**: 14
-- **Verified by human**: 0
-- **Pending verification / `[verify]`**: 14 (see `tests/validation/data/VERIFY_CHECKLIST.md`)
+- **Audited against open-access primary full text (arXiv)**: 8
+- **Abstract-only / Not-verified (paywalled or unretrieved, flagged `[verify]`)**: 6
+- **Verified by human sign-off (`verified_by_human: true`)**: 0
+- **Pending human sign-off**: 14 (see `tests/validation/data/VERIFY_CHECKLIST.md`)
 
 ## 5. SPH Analytic Tests & Barnes–Hut Gravity Diagnostics
 
@@ -63,15 +65,15 @@ CollisionLab is an interactive, browser-based educational and exploratory planet
 
 | Axis | Trustworthy Envelope (Numerical/Gravity) | Illustrative / Scope Excluded |
 |---|---|---|
-| Body Radius / Mass | Gravity-dominated planets (`R >= 100 km`); opt-in BA99 basalt `R >= 10 m` | Icy small bodies (`[verify]` BA99 ice); porous/rubble friction & spin strength |
+| Body Radius / Mass | Gravity-dominated planets (`R >= 100 km`); opt-in BA99 basalt `R >= 10 m` | Icy small bodies (BA99 ice Table 3 verified, not enabled in `PHYSICS`); porous/rubble friction & spin strength |
 | Velocity & Relativistic | Non-relativistic (`v < 300 km/s`); orbital Verlet well-resolved up to `100+` orbits | Hyper-velocity relativistic collisions; full tabular `M-ANEOS` phase curves (Tillotson used instead) |
 | Post-Impact Hydrodynamics | Qualitative-to-semi-quantitative momentum, disk & clump dynamics (`N <= 1000` pairwise; `N > 1000` Barnes–Hut `theta = 0.6` quadrupole; Tillotson EOS) | High-resolution (`10^5–10^6`) disk circularization & inner-disk viscosity, `M-ANEOS` thermodynamic vapor entropy, chemical/isotopic equilibration |
 | Classifier Confidence | Input-uncertainty stability (`computeOutcomeStability`) | Calibrated real-world outcome probabilities |
 
-## 8. Primary Source Bibliography (Part A Dossier)
+## 8. Primary Source Bibliography (Part A & Phase 1.5 Audit)
 
 - **[LS12]** Leinhardt, Z. M. & Stewart, S. T. (2012), *ApJ* 745:79, arXiv:1106.6084
-- **[KG10]** Kokubo, E. & Genda, H. (2010), *ApJL* 714:L21, arXiv:1003.3095
+- **[KG10]** Kokubo, E. & Genda, H. (2010), *ApJL* 714:L21, arXiv:1003.4384
 - **[BA99]** Benz, W. & Asphaug, E. (1999), *Icarus* 142:5–20
 - **[CA04]** Canup, R. M. (2004), *Icarus* 168:433–456
 - **[CS12]** Cuk, M. & Stewart, S. T. (2012), *Science* 338:1047–1052

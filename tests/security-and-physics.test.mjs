@@ -159,12 +159,11 @@ test('Static Security Audit: CSP SHA-256, SRI attributes, zero unsafe HTML sinks
   assert.match(csp, /base-uri\s+'self'/, 'CSP must lock base-uri');
   assert.match(csp, /form-action\s+'none'/, 'CSP must block form submissions');
 
-  const cdnScripts = [...html.matchAll(/<script\s+[^>]*src="https:\/\/cdn\.jsdelivr\.net[^"]+"[^>]*>/g)];
-  assert.equal(cdnScripts.length, 2, 'Two external Three.js CDN scripts expected');
-  for (const [tag] of cdnScripts) {
-    assert.match(tag, /integrity="sha384-[A-Za-z0-9+/=]+"/, `Missing SHA-384 integrity on: ${tag}`);
-    assert.match(tag, /crossorigin="anonymous"/, `Missing crossorigin="anonymous" on: ${tag}`);
-  }
+  const localVendorScripts = [...html.matchAll(/<script\s+[^>]*src="(\/vendor\/[^"]+)"[^>]*>/g)].map((m) => m[1]);
+  assert.deepEqual(localVendorScripts, ['/vendor/three.min.js', '/vendor/OrbitControls.js'], 'Self-hosted Three.js r147 and OrbitControls vendor scripts expected');
+  assert.equal(fs.existsSync(path.join(ROOT, 'node_modules/three/build/three.min.js')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'node_modules/three/examples/js/controls/OrbitControls.js')), true);
+  assert.doesNotMatch(html, /https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)/i, 'Zero external CDN script/style/font origins allowed');
 
   assert.doesNotMatch(html, /\b(innerHTML|outerHTML|insertAdjacentHTML)\b|document\.write\s*\(/, 'No unsafe DOM HTML sinks allowed');
   assert.doesNotMatch(html, /\beval\s*\(|\bnew\s+Function\s*\(/, 'No dynamic code execution primitives allowed');
@@ -237,6 +236,23 @@ test('Input Validation & Prototype-Pollution Defense (SECURITY + VALIDATION)', (
   assert.equal(VALIDATION.validateSlingshotVel({ x: NaN, y: 100 }), null);
   const capped = VALIDATION.validateSlingshotVel({ x: 200000, y: 0, z: 0 });
   assert.ok(Math.abs(Math.hypot(capped.x, capped.y, capped.z) - 80000) < 1e-6);
+
+  // Additional Phase 3a guards: validateUiScalar, enum allowlists, array rejection, nested own forbidden keys
+  assert.equal(VALIDATION.validateUiScalar('Infinity', 0.001, 100, 1), 1);
+  assert.equal(VALIDATION.validateUiScalar(500, -3, 2, 0), 2);
+  assert.equal(VALIDATION.validateConfig(null)[0], 'Invalid configuration payload.');
+  assert.equal(VALIDATION.validateConfig([])[0], 'Invalid configuration payload.');
+
+  const enumCfg = JSON.parse('{"__proto__":{"p3":true},"rocheMode":"__proto__","hitAndRunModel":"eval","strengthModel":"bad","preset":"constructor","bodyA":{"__proto__":{"p4":true},"massEarth":1,"densityGcm3":5.51,"comp":"rocky"},"bodyB":{"massEarth":0.11,"densityGcm3":3.34,"comp":"rocky"},"separationKm":120000,"vInfKms":4,"angleDeg":45}');
+  VALIDATION.validateConfig(enumCfg);
+  assert.equal(enumCfg.rocheMode, 'fluid');
+  assert.equal(enumCfg.hitAndRunModel, 'default');
+  assert.equal(enumCfg.strengthModel, 'gravity_only');
+  assert.equal(enumCfg.preset, 'earth_theia');
+  assert.equal(Object.prototype.hasOwnProperty.call(enumCfg, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(enumCfg.bodyA, '__proto__'), false);
+  assert.equal(({}).p3, undefined);
+  assert.equal(({}).p4, undefined);
 });
 
 test('XSS Injection Containment in Label DOM Renderer & SVG/CSS Sanitizers', () => {
@@ -302,8 +318,34 @@ test('Web Worker Message Validation & Malformed Payload Rejection', () => {
   });
   assert.equal(posted.at(-1).error, 'invalid_buffers');
 
-  // 5. Valid worker step succeeds cleanly
+  // 4b. Invalid optional scalars (bad eosMode / bhTheta)
+  workerSandbox.self.onmessage({
+    data: { runId: 4, count: 400, substeps: 2, hSmooth: 1e6, gSoft: 1e6, totalMass: 6e24, dt: 10, eosMode: 'evil' },
+  });
+  assert.equal(posted.at(-1).error, 'invalid_scalars');
+  workerSandbox.self.onmessage({
+    data: { runId: 4, count: 400, substeps: 2, hSmooth: 1e6, gSoft: 1e6, totalMass: 6e24, dt: 10, bhTheta: 99 },
+  });
+  assert.equal(posted.at(-1).error, 'invalid_scalars');
+
+  // 5. Non-finite typed-array element inside valid-length buffers is rejected
   const N = 400;
+  const posBad = new Float32Array(N * 3);
+  posBad[3] = NaN;
+  const velBad = new Float32Array(N * 3);
+  const massBad = new Float32Array(N).fill(1e22);
+  const tempBad = new Float32Array(N).fill(350);
+  const matIdBad = new Uint8Array(N).fill(1);
+  const flagsBad = new Uint8Array(N);
+  workerSandbox.self.onmessage({
+    data: {
+      runId: 5, count: N, substeps: 2, hSmooth: 2e6, gSoft: 2e6, totalMass: N * 1e22, dt: 10,
+      pos: posBad.buffer, vel: velBad.buffer, mass: massBad.buffer, temp: tempBad.buffer, matId: matIdBad.buffer, flags: flagsBad.buffer,
+    },
+  });
+  assert.equal(posted.at(-1).error, 'nonfinite_input');
+
+  // 6. Valid worker step succeeds cleanly
   const pos = new Float32Array(N * 3);
   const vel = new Float32Array(N * 3);
   const mass = new Float32Array(N).fill(1e22);
@@ -313,24 +355,51 @@ test('Web Worker Message Validation & Malformed Payload Rejection', () => {
   for (let i = 0; i < N; i++) { pos[i * 3] = (i - N / 2) * 5e4; }
   workerSandbox.self.onmessage({
     data: {
-      runId: 5, count: N, substeps: 2, hSmooth: 2e6, gSoft: 2e6, totalMass: N * 1e22, dt: 10,
+      runId: 6, count: N, substeps: 2, hSmooth: 2e6, gSoft: 2e6, totalMass: N * 1e22, dt: 10,
       pos: pos.buffer, vel: vel.buffer, mass: mass.buffer, temp: temp.buffer, matId: matId.buffer, flags: flags.buffer,
     },
   });
   const okMsg = posted.at(-1);
   assert.equal(okMsg.error, undefined);
-  assert.equal(okMsg.runId, 5);
+  assert.equal(okMsg.runId, 6);
   assert.equal(okMsg.pos.byteLength, N * 12);
 
-  // 6. Main-thread worker.onmessage rejects bad buffers and safely drops back
+  // 7. Main-thread worker.onmessage rejects bad buffers and invalid outbound gravityModel/temp
   PARTICLES.active = true;
   PARTICLES.count = 400;
   PARTICLES.runId = 7;
   PARTICLES.workerFailed = false;
   PARTICLES.ensureWorker();
-  PARTICLES.worker.onmessage({ data: { runId: 7, pos: new ArrayBuffer(8), vel: new ArrayBuffer(8), temp: new ArrayBuffer(4) } });
+  const badWorker = PARTICLES.worker;
+  badWorker.onmessage({ data: { runId: 7, pos: new ArrayBuffer(8), vel: new ArrayBuffer(8), temp: new ArrayBuffer(4) } });
   assert.equal(PARTICLES.workerFailed, true);
   assert.equal(PARTICLES.worker, null);
+  assert.equal(badWorker.terminated, true);
+
+  PARTICLES.workerFailed = false;
+  PARTICLES.rejectedFrames = 0;
+  PARTICLES.ensureWorker();
+  const badSchemaWorker = PARTICLES.worker;
+  const goodPos = new Float32Array(N * 3).buffer;
+  const goodVel = new Float32Array(N * 3).buffer;
+  const goodTemp = new Float32Array(N).fill(300).buffer;
+  badSchemaWorker.onmessage({ data: { runId: 7, pos: goodPos, vel: goodVel, temp: goodTemp, gravityModel: 'evil_model' } });
+  assert.equal(PARTICLES.workerFailed, true);
+  assert.equal(PARTICLES.worker, null);
+  assert.equal(badSchemaWorker.terminated, true);
+
+  PARTICLES.workerFailed = false;
+  PARTICLES.rejectedFrames = 0;
+  PARTICLES.ensureWorker();
+  const poisonedWorker = PARTICLES.worker;
+  const negTemp = new Float32Array(N).fill(-5).buffer;
+  for (let k = 0; k < 10; k++) {
+    poisonedWorker.onmessage({ data: { runId: 7, pos: goodPos, vel: goodVel, temp: negTemp, gravityModel: 'pairwise_plummer' } });
+  }
+  assert.equal(PARTICLES.rejectedFrames, 10);
+  assert.equal(PARTICLES.workerFailed, true);
+  assert.equal(PARTICLES.worker, null);
+  assert.equal(poisonedWorker.terminated, true);
 });
 
 test('WebGL Fallback, Viewport Clamping & 6-Preset + 14-Outcome Physics Regression', () => {

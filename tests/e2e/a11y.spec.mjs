@@ -82,4 +82,52 @@ test.describe('CollisionLab WCAG 2.2 Accessibility', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });
+
+  test('zero CSP violations, zero external origins, and zero uncaught page errors across load and simulation run', async ({ page }) => {
+    const cspViolations = [];
+    const pageErrors = [];
+    const externalRequests = [];
+    const failedResponses = [];
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__cspViolations.push({
+          violatedDirective: e.violatedDirective,
+          blockedURI: e.blockedURI,
+          effectiveDirective: e.effectiveDirective
+        });
+      });
+    });
+    page.on('request', (req) => {
+      const url = req.url();
+      if (!url.startsWith('http://127.0.0.1:') && !url.startsWith('http://localhost:') && !url.startsWith('blob:') && !url.startsWith('data:')) {
+        externalRequests.push(url);
+      }
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) failedResponses.push(`${res.status()} ${res.url()}`);
+    });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && /content security policy|csp/i.test(msg.text())) {
+        cspViolations.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/');
+    await page.waitForSelector('#playPauseBtn');
+    // Trigger simulation run and advance via playback briefly
+    await page.locator('#presetsGrid button').first().click();
+    await page.locator('#playPauseBtn').click();
+    await page.waitForTimeout(800);
+    await page.locator('#playPauseBtn').click();
+
+    const domViolations = await page.evaluate(() => window.__cspViolations || []);
+    expect(domViolations).toEqual([]);
+    expect(cspViolations).toEqual([]);
+    expect(externalRequests).toEqual([]);
+    expect(failedResponses).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
+
