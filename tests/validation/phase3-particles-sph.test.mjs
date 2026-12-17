@@ -110,7 +110,7 @@ function loadRuntime() {
       this.onerror = null;
       this.terminated = false;
       this.sandbox = {
-        Math, Number, ArrayBuffer, Float32Array, Int32Array, Uint8Array,
+        Math, Number, ArrayBuffer, Float32Array, Float64Array, Int32Array, Uint8Array,
         self: {
           postMessage: (msg) => {
             if (!this.terminated && typeof this.onmessage === 'function') {
@@ -363,7 +363,7 @@ test('3. Web Worker vs CPU fallback bit-identical parity', () => {
     const st = PHYSICS.createInitialState(presetConfig(CONSTANTS, 'earth_theia', { particleCount: 400 }));
     assert.equal(advanceToContact(PHYSICS, st), true);
     PARTICLES.spawnFromContact(st, 400);
-    const dtFrame = PARTICLES.simDuration * 0.04;
+    const dtFrame = PARTICLES.sphPhaseDuration * 0.04;
     for (let f = 0; f < 5; f++) PARTICLES.step(st, dtFrame);
     if (!useCpu) assert.equal(PARTICLES.workerFailed, false);
     return {
@@ -634,7 +634,7 @@ test('6. All 5 colliding presets conservation, thermodynamics & dt convergence',
       const refAB = Ledger.snapshot(st, null, { includeThirdBody: false });
       PARTICLES.spawnFromContact(st, 400);
       const spSnap = Ledger.snapshot(st, PARTICLES);
-      const dtFrame = PARTICLES.simDuration * 0.04;
+      const dtFrame = PARTICLES.sphPhaseDuration * 0.04;
       for (let f = 0; f < 10; f++) {
         PARTICLES.step(st, dtFrame);
         assert.equal(PARTICLES.workerFailed, false);
@@ -732,9 +732,9 @@ test('6. All 5 colliding presets conservation, thermodynamics & dt convergence',
 });
 
 // ============================================================================
-// TEST 7: Large-N exact-gradient COM monopole regime (N = 1500)
+// TEST 7: Large-N Barnes-Hut octree regime (N = 1500)
 // ============================================================================
-test('7. Large-N exact-gradient COM monopole regime (N = 1500)', () => {
+test('7. Large-N Barnes-Hut octree regime (N = 1500)', () => {
   const { CONSTANTS, PHYSICS, PARTICLES } = lab;
   const Ledger = PHYSICS.ConservationLedger;
   resetParticleFlags(PARTICLES);
@@ -742,10 +742,11 @@ test('7. Large-N exact-gradient COM monopole regime (N = 1500)', () => {
   assert.equal(advanceToContact(PHYSICS, st), true);
   const refAB = Ledger.snapshot(st, null, { includeThirdBody: false });
   PARTICLES.spawnFromContact(st, 1500);
-  assert.equal(PARTICLES.gravityModel, 'com_monopole_exact_grad');
+  assert.equal(PARTICLES.gravityModel, 'barnes_hut_octree');
   const spSnap = Ledger.snapshot(st, PARTICLES);
   const t0 = Date.now();
-  const dtFrame = PARTICLES.simDuration * 0.04;
+  // Step 8 representative SPH frames (250 s each = 2000 s post-contact) in the tree regime
+  const dtFrame = Math.min(PARTICLES.sphPhaseDuration * 0.04, 250);
   for (let f = 0; f < 8; f++) {
     PARTICLES.step(st, dtFrame);
     assert.equal(PARTICLES.workerFailed, false);
@@ -754,16 +755,16 @@ test('7. Large-N exact-gradient COM monopole regime (N = 1500)', () => {
   const postSnap = Ledger.snapshot(st, PARTICLES);
   const dPL = Ledger.diff(refAB, postSnap);
   const relE = (postSnap.energy.total - spSnap.energy.total) / spSnap.energy.scale;
-  assert.equal(postSnap.energy.potentialModel, 'com_monopole_exact_grad');
+  assert.equal(postSnap.energy.potentialModel, 'barnes_hut_octree');
   assert.ok(dPL.relP < 1e-5, `N=1500 relP=${dPL.relP}`);
   assert.ok(dPL.relLBary < 1e-3, `N=1500 relL=${dPL.relLBary}`);
   assert.ok(Math.abs(relE) < 2e-2, `N=1500 relE=${relE}`);
   assert.equal(PARTICLES.clippedCount, 0);
   record(
-    '7. Large-N monopole regime',
+    '7. Large-N Barnes-Hut regime',
     'earth_theia N=1500, 8 frames',
     `dE=${fmt(relE * 100)}%, dL=${fmt(dPL.relLBary * 100)}%, ${elapsedMs} ms`,
-    '|dE|<2%, dL<0.1%, O(N) model',
+    '|dE|<2%, dL<0.1%, O(N log N) tree',
     'PASS',
     `relP=${fmt(dPL.relP)}, clips=0`
   );
@@ -782,7 +783,7 @@ test('8. downsample() conservation, ensureWorker full NaN scan & vMaxCap trackin
   const st = PHYSICS.createInitialState(presetConfig(CONSTANTS, 'earth_theia', { particleCount: 1501 }));
   assert.equal(advanceToContact(PHYSICS, st), true);
   PARTICLES.spawnFromContact(st, 1501);
-  assert.equal(PARTICLES.gravityModel, 'com_monopole_exact_grad');
+  assert.equal(PARTICLES.gravityModel, 'barnes_hut_octree');
   for (let f = 0; f < 3; f++) PARTICLES.step(st, PARTICLES.dtStep * 2);
   const before = Ledger.snapshot(st, PARTICLES);
   PARTICLES.downsample(400);
@@ -819,6 +820,9 @@ test('8. downsample() conservation, ensureWorker full NaN scan & vMaxCap trackin
     temp: PARTICLES.temp.slice().buffer,
     u: PARTICLES.u.slice().buffer,
     rho: PARTICLES.rho.slice().buffer,
+    h: PARTICLES.h.slice().buffer,
+    alphaV: PARTICLES.alphaV.slice().buffer,
+    vaporFrac: PARTICLES.vaporFrac.slice().buffer,
     radiatedEnergy: 100,
   });
   const corruptions = [
@@ -827,6 +831,9 @@ test('8. downsample() conservation, ensureWorker full NaN scan & vMaxCap trackin
     (m) => { const a = new Float32Array(m.temp); a[250] = NaN; },
     (m) => { const a = new Float32Array(m.u); a[250] = -1; },
     (m) => { const a = new Float32Array(m.rho); a[250] = NaN; },
+    (m) => { const a = new Float32Array(m.h); a[250] = 0; },
+    (m) => { const a = new Float32Array(m.alphaV); a[250] = -0.1; },
+    (m) => { const a = new Float32Array(m.vaporFrac); a[250] = NaN; },
     (m) => { m.radiatedEnergy = NaN; },
   ];
   for (let k = 0; k < corruptions.length; k++) {
@@ -839,9 +846,9 @@ test('8. downsample() conservation, ensureWorker full NaN scan & vMaxCap trackin
   }
   record(
     '8b. Full-array NaN/Inf rejection',
-    '6 bad frames at i=250 (pos/vel/T/u/rho/rad)',
-    `rejected=${PARTICLES.rejectedFrames}/6`,
-    '6/6 rejected, state untouched',
+    '9 bad frames at i=250 (pos/vel/T/u/rho/h/alphaV/vapor/rad)',
+    `rejected=${PARTICLES.rejectedFrames}/9`,
+    '9/9 rejected, state untouched',
     'PASS',
     'Fixes old index-0-only check'
   );

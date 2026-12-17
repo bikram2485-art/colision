@@ -123,7 +123,7 @@ function loadRuntime() {
       this.onerror = null;
       this.terminated = false;
       this.sandbox = {
-        Math, Number, ArrayBuffer, Float32Array, Int32Array, Uint8Array,
+        Math, Number, ArrayBuffer, Float32Array, Float64Array, Int32Array, Uint8Array,
         self: {
           postMessage: (msg) => {
             if (!this.terminated && typeof this.onmessage === 'function') {
@@ -240,8 +240,8 @@ test('1. Long-duration energy conservation (1,000 orbits), Verlet scaling & para
 
   const makeEllipseState = () => {
     const cfg = presetConfig(CONSTANTS, 'earth_theia', {
-      bodyA: { spinRevDay: 0 },
-      bodyB: { spinRevDay: 0 },
+      bodyA: { massEarth: 1.0, spinRevDay: 0 },
+      bodyB: { massEarth: 0.1, spinRevDay: 0 },
       separationKm: rApo / 1000,
       is2D: true,
       thirdBody: 'none',
@@ -416,7 +416,7 @@ test('2. Linear momentum conservation (pre-contact, post-impact Worker/CPU, thir
     const vEsc = Math.max(st.metrics.vEsc, 1000);
     const vImp = st.collisionData.vImpActual || vEsc;
     const vMaxCap = Math.max(vEsc * 14, vImp * 4.5);
-    const dtFrame = PARTICLES.simDuration * 0.04;
+    const dtFrame = PARTICLES.sphPhaseDuration * 0.04;
     let clipped = 0;
     for (let f = 0; f < 10; f++) {
       PARTICLES.step(st, dtFrame);
@@ -449,7 +449,7 @@ test('2. Linear momentum conservation (pre-contact, post-impact Worker/CPU, thir
   const stSun = PHYSICS.createInitialState(presetConfig(CONSTANTS, 'earth_theia', { thirdBody: 'sun', particleCount: 400 }));
   assert.equal(advanceToContact(PHYSICS, stSun), true);
   PARTICLES.spawnFromContact(stSun, 400);
-  for (let f = 0; f < 6; f++) PARTICLES.step(stSun, PARTICLES.simDuration * 0.04);
+  for (let f = 0; f < 6; f++) PARTICLES.step(stSun, PARTICLES.sphPhaseDuration * 0.04);
   const statsSun = PARTICLES.classifySettlement(stSun);
   assert.equal(PARTICLES.workerFailed, false);
   assert.ok(statsSun.momentumErrorPct < 1e-3, `Sun post-impact momentumErrorPct=${statsSun.momentumErrorPct}%`);
@@ -469,7 +469,7 @@ test('2. Linear momentum conservation (pre-contact, post-impact Worker/CPU, thir
   assert.equal(advanceToContact(PHYSICS, stCpu), true);
   const refCpu = Ledger.snapshot(stCpu, null, { includeThirdBody: false });
   PARTICLES.spawnFromContact(stCpu, 400);
-  for (let f = 0; f < 10; f++) PARTICLES.step(stCpu, PARTICLES.simDuration * 0.04);
+  for (let f = 0; f < 10; f++) PARTICLES.step(stCpu, PARTICLES.sphPhaseDuration * 0.04);
   const curCpu = Ledger.snapshot(stCpu, PARTICLES);
   const dCpu = Ledger.diff(refCpu, curCpu);
   assert.ok(dCpu.relP < 1e-5, `CPU fallback relP=${dCpu.relP}`);
@@ -589,7 +589,7 @@ test('3. Angular momentum conservation, third-body torque identity & post-impact
     const refAB = Ledger.snapshot(st, null, { includeThirdBody: false });
     PARTICLES.spawnFromContact(st, 400);
     const dSpawn = Ledger.diff(refAB, Ledger.snapshot(st, PARTICLES));
-    for (let f = 0; f < 10; f++) PARTICLES.step(st, PARTICLES.simDuration * 0.04);
+    for (let f = 0; f < 10; f++) PARTICLES.step(st, PARTICLES.sphPhaseDuration * 0.04);
     const stats = PARTICLES.classifySettlement(st);
     const dPost = Ledger.diff(refAB, Ledger.snapshot(st, PARTICLES));
     assert.ok(Number.isFinite(dSpawn.relLBary) && dSpawn.relLBary < 1e-3, `${key} spawn relLBary=${dSpawn.relLBary}`);
@@ -635,7 +635,7 @@ test('4. Mass closure across presets, seeded random grid, downsample() & NaN inj
     } else {
       assert.equal(advanceToContact(PHYSICS, st), true);
       PARTICLES.spawnFromContact(st, 400);
-      for (let f = 0; f < 3; f++) PARTICLES.step(st, PARTICLES.simDuration * 0.04);
+      for (let f = 0; f < 3; f++) PARTICLES.step(st, PARTICLES.sphPhaseDuration * 0.04);
       const stats = PARTICLES.classifySettlement(st);
       const snap = Ledger.snapshot(st, PARTICLES);
       assert.equal(snap.mass.nonFiniteCount, 0);
@@ -656,7 +656,11 @@ test('4. Mass closure across presets, seeded random grid, downsample() & NaN inj
   COLLISION.beginFlyby(stIceFly);
   assert.equal(stIceFly.particleResult.mix.ice, 100);
 
-  // 4c. Seeded PRNG grid of 150 random parameter combinations
+  // 4c. Seeded PRNG grid of 150 random parameter combinations (mass-closure accounting;
+  // disable redundant isolated relaxation across 300 unique random bodies so VM run stays fast;
+  // Test 4b above exercises full relaxation across all 5 colliding presets).
+  const prevRelax = PARTICLES.relaxInitialBodies;
+  PARTICLES.relaxInitialBodies = false;
   const rng = mulberry32(20261216);
   const comps = ['rocky', 'icy', 'gas', 'iron'];
   const thirds = ['none', 'sun', 'jupiter'];
@@ -730,6 +734,7 @@ test('4. Mass closure across presets, seeded random grid, downsample() & NaN inj
   const snapAstDs = Ledger.snapshot(stAst, PARTICLES);
   assert.ok(snapAstDs.mass.relLost < 1e-6, `asteroid downsample relLost=${snapAstDs.mass.relLost}`);
   if (snapAstDs.mass.relLost > worstDsLost) worstDsLost = snapAstDs.mass.relLost;
+  PARTICLES.relaxInitialBodies = prevRelax;
   record(
     '4d. downsample() mass closure',
     '10 odd/even pairs + gamma=1e-4',
@@ -790,7 +795,7 @@ test('5. Inelastic energy budget & ConservationLedger accounting consistency', (
   const refAB = Ledger.snapshot(st, null, { includeThirdBody: false });
   PARTICLES.spawnFromContact(st, 400);
   const spawnSnap = Ledger.snapshot(st, PARTICLES);
-  for (let f = 0; f < 10; f++) PARTICLES.step(st, PARTICLES.simDuration * 0.04);
+  for (let f = 0; f < 10; f++) PARTICLES.step(st, PARTICLES.sphPhaseDuration * 0.04);
   PARTICLES.classifySettlement(st);
   const postSnap = Ledger.snapshot(st, PARTICLES);
   const kb = postSnap.energy.kineticBreakdown;

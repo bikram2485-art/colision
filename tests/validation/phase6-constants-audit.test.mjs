@@ -71,14 +71,23 @@ test('3. SPH EOS, Tillotson audit, and deliberate simplifications are accurately
   assert.equal(fe.A, 1.28e11);
   table.add('TILLOTSON_TABLE.iron', `${fe.rho0}/${fe.A}`, '7860/1.28e11 [BR13 Tbl 1]', 'exact', 'PASS');
 
-  for (const blockedMat of ['granite', 'basalt', 'ice']) {
-    assert.equal(PARTICLES.TILLOTSON_TABLE[blockedMat].blocked, true, `${blockedMat} must stay BLOCKED`);
-    table.add(`TILLOTSON_TABLE.${blockedMat}`, 'BLOCKED', 'Pending verification', 'N/A', 'BLOCKED', PARTICLES.TILLOTSON_TABLE[blockedMat].source);
+  const verifiedMats = [
+    ['granite', 2680, 1.8e10, '[RE17/TI62]'],
+    ['basalt', 2700, 2.67e10, '[BA99/RE17]'],
+    ['ice', 917, 9.47e9, '[RE17/SWIFTSIM]']
+  ];
+  for (const [name, expRho0, expA, ref] of verifiedMats) {
+    const m = PARTICLES.TILLOTSON_TABLE[name];
+    assert.equal(m.confirmed, true, `${name} Tillotson must be confirmed`);
+    assert.equal(m.blocked, false, `${name} Tillotson must not be blocked`);
+    assert.equal(m.rho0, expRho0, `${name} rho0 mismatch`);
+    assert.equal(m.A, expA, `${name} A mismatch`);
+    table.add(`TILLOTSON_TABLE.${name}`, `${m.rho0}/${m.A}`, `${expRho0}/${expA} ${ref}`, 'exact', 'PASS', m.source);
   }
 
   assert.equal(CLASSIFIER.OUTCOMES.vaporization.name, 'Super-catastrophic disruption');
   table.add('OUTCOMES.vaporization.threshold', '1.8 * Q*_RD', 'LS12 mass-fragmentation break (M_lr/M_tot=0.10)', 'INFO', 'INFO', 'Not thermodynamic silicate vaporization (~1.1-1.3e7 J/kg [ME89])');
-  table.add('PARTICLES.EOS_K_MAT', JSON.stringify(PARTICLES.EOS_K_MAT), 'Heuristic sound-speed ratios [1.2, 1.0, 0.75, 0.55]', 'INFO', 'INFO', 'Simplified cold-barotropic scaling with c0=0.85*v_esc');
-  table.add('PARTICLES.coolTau', '0.75 * simDuration', 'Heuristic exponential cooling timescale', 'INFO', 'INFO', 'No Stefan-Boltzmann T^4 opacity-limited radiative transfer');
+  table.add('PARTICLES.EOS_K_MAT', JSON.stringify(PARTICLES.EOS_K_MAT), 'Heuristic sound-speed ratios [1.2, 1.0, 0.75, 0.55]', 'INFO', 'INFO', 'Used only in fallback simplified barotropic EOS mode; default is Tillotson + ideal H-He');
+  table.add('PARTICLES.coolTau', 'Opacity-limited Stefan-Boltzmann', 'tau = Sigma*Cp*dT / (2*sigma_SB*T^4)', 'INFO', 'INFO', 'Single-layer optically thick radiative sink clamped to [2*simDuration, 100 yr]');
   table.add('ConservationLedger.NOMINAL_CP', JSON.stringify(ConservationLedger.NOMINAL_CP), '[450, 1000, 2100, 13000] J/kg/K', 'INFO', 'INFO', 'Representative room-T/planetary Cp constants');
 });

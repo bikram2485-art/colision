@@ -35,7 +35,7 @@ function advanceToContact(cfg) {
 
 const report = {
   tier,
-  note: 'Convergence of this reduced barotropic + monopole SPH model reflects internal numerical consistency only, NOT physical validation against M-ANEOS/Tillotson codes.',
+  note: 'Convergence of this adaptive-h Tillotson + Barnes-Hut SPH model reflects internal numerical consistency only, NOT full M-ANEOS / high-resolution (10^5-10^6 particle) validation.',
   presets: {}
 };
 
@@ -62,13 +62,15 @@ for (const presetId of PRESETS) {
       const snap0 = ConservationLedger.snapshot(st, PARTICLES);
       const l0 = snap0.angularMomentum.magBary;
 
-      const dtStep = Math.max(PARTICLES.simDuration / (STEPS * 3), 25);
+      // Step across the active SPH shock phase (not the full 38 h N-body window) so fast-tier completes promptly
+      const dtStep = Math.max(Math.min(PARTICLES.sphPhaseDuration / (STEPS * 4), 250), 25);
       for (let s = 0; s < STEPS; s++) {
         PARTICLES.stepFallbackCPU(st, dtStep, null, PARTICLES.c0Base, 12, 2);
       }
       const cls = PARTICLES.classifySettlement(st);
       const snap1 = ConservationLedger.snapshot(st, PARTICLES);
-      const eTotal1 = snap1.energy.total + PARTICLES.radiatedEnergy;
+      // snap.energy.total already includes particles.radiatedEnergy in ConservationLedger
+      const eTotal1 = snap1.energy.total;
       const relDE = Math.abs(eTotal1 - snap0.energy.total) / Math.max(snap0.energy.scale, 1);
       const dlVec = {
         x: snap1.angularMomentum.totalBary.x - snap0.angularMomentum.totalBary.x,
@@ -86,7 +88,7 @@ for (const presetId of PRESETS) {
 
     byN.push({
       N,
-      gravityModel: N <= PARTICLES.DIRECT_GRAV_MAX_N ? 'pairwise_plummer' : 'com_monopole_exact_grad',
+      gravityModel: N <= PARTICLES.DIRECT_GRAV_MAX_N ? 'pairwise_plummer' : 'barnes_hut_octree',
       largestRemnantPct: stats(remArr),
       diskPct: stats(diskArr),
       escapedPct: stats(escArr),

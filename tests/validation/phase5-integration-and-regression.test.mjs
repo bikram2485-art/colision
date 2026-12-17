@@ -746,15 +746,15 @@ test('4. Static security and repository hygiene regression', () => {
   // SECURITY.md limit alignment
   const { lab } = loadFullRuntime();
   const secMd = fs.readFileSync(path.join(ROOT, 'SECURITY.md'), 'utf8');
-  assert.equal(lab.SECURITY.MAX_PARTICLE_COUNT, 10000);
-  assert.match(secMd, /10000/, 'SECURITY.md must document MAX_PARTICLE_COUNT=10000');
+  assert.equal(lab.SECURITY.MAX_PARTICLE_COUNT, 20000);
+  assert.match(secMd, /20000/, 'SECURITY.md must document MAX_PARTICLE_COUNT=20000');
   assert.match(secMd, /substeps\s*<=\s*24/, 'SECURITY.md must document substeps <= 24');
   assert.match(secMd, /rejectedFrames/, 'SECURITY.md must document rejectedFrames');
 
   record(
     '4b. Storage & SECURITY.md',
     'index.html + SECURITY.md',
-    '0 storage/fetch; MAX_N=10000, substeps<=24, rejectedFrames',
+    '0 storage/fetch; MAX_N=20000, substeps<=24, rejectedFrames',
     '0 API hits & doc aligned',
     'PASS',
     'Single-file zero-network invariant holds'
@@ -837,13 +837,13 @@ test('5. Honest Node.js VM CPU timing benchmarks', () => {
     'All 6 presets untruncated in both modes'
   );
 
-  // 5b. Single-frame SPH CPU timing at N = 400 (pairwise_plummer) and N = 1500 (com_monopole_exact_grad)
+  // 5b. Single-frame SPH CPU timing at N = 400 (pairwise_plummer) and N = 1500 (barnes_hut_octree)
   const benchSph = (N) => {
     const { state } = advancePresetToContact(lab, 'earth_theia');
     PARTICLES.worker = null;
     PARTICLES.workerFailed = true;
     PARTICLES.spawnFromContact(state, N);
-    const simRate = PARTICLES.simDuration / COLLISION.interactionRealSec;
+    const simRate = PARTICLES.sphPhaseDuration / COLLISION.interactionRealSec;
     const simDt = Math.min((1 / 60) * simRate, PARTICLES.dtStep * 2.5);
     // Warm-up 1 frame, then average 3 frames
     PARTICLES.step(state, simDt);
@@ -853,7 +853,7 @@ test('5. Honest Node.js VM CPU timing benchmarks', () => {
     const avgMs = (nodePerf.now() - t0) / frames;
     assert.ok(Number.isFinite(PARTICLES.pos[0]) && Number.isFinite(PARTICLES.vel[0]), `N=${N} finite after step`);
     assert.ok(avgMs < 10000, `N=${N} avgMs ${avgMs} >= 10000`);
-    const regime = N <= PARTICLES.DIRECT_GRAV_MAX_N ? 'pairwise_plummer' : 'com_monopole_exact_grad';
+    const regime = N <= PARTICLES.DIRECT_GRAV_MAX_N ? 'pairwise_plummer' : 'barnes_hut_octree';
     PARTICLES.active = false;
     return { avgMs, regime, simDt };
   };

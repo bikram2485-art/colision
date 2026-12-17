@@ -357,8 +357,8 @@ test('3. Analytic 3D Lane-Emden n=1 hydrostatic equilibrium sphere (gamma=2, the
   table.add('analytic_lane_emden_n1', `v_rms/v_esc=${(noiseFrac * 100).toFixed(1)}%`, '< 35% over 2 t_dyn', 'quasi-hydrostatic', 'PASS');
 });
 
-test('4. Monopole threshold step discrepancy (N=1000 vs N=1001) & N=1500 gravity force error quantiles', () => {
-  // Compare N=1000 pairwise Plummer vs N=1001 COM monopole on Earth-Theia contact
+test('4. Gravity regime threshold (N=1000 pairwise vs N=1001 Barnes-Hut) & N=1500 tree force error quantiles', () => {
+  // Compare N=1000 pairwise Plummer vs N=1001 Barnes-Hut octree on Earth-Theia contact
   const runN = (N) => {
     const cfg = buildPresetConfig(lab, 'earth_theia', { particleCount: N });
     const st = PHYSICS.createInitialState(cfg);
@@ -368,67 +368,55 @@ test('4. Monopole threshold step discrepancy (N=1000 vs N=1001) & N=1500 gravity
     for (let s = 0; s < 4; s++) PARTICLES.stepFallbackCPU(st, 300, null, PARTICLES.c0Base, 12, 2);
     const cls = PARTICLES.classifySettlement(st);
     const snap1 = ConservationLedger.snapshot(st, PARTICLES);
-    const relDE = Math.abs(snap1.energy.total + PARTICLES.radiatedEnergy - snap0.energy.total) / Math.max(snap0.energy.scale, 1);
+    // snap.energy.total already includes particles.radiatedEnergy in ConservationLedger
+    const relDE = Math.abs(snap1.energy.total - snap0.energy.total) / Math.max(snap0.energy.scale, 1);
     return { cls, relDE, gravityModel: PARTICLES.gravityModel };
   };
 
   const r1000 = runN(1000);
   const r1001 = runN(1001);
   assert.equal(r1000.gravityModel, 'pairwise_plummer');
-  assert.equal(r1001.gravityModel, 'com_monopole_exact_grad');
+  assert.equal(r1001.gravityModel, 'barnes_hut_octree');
   const remJump = Math.abs(r1001.cls.largestRemnantPct - r1000.cls.largestRemnantPct);
   const diskJump = Math.abs(r1001.cls.diskPct - r1000.cls.diskPct);
   assert.ok(r1000.relDE < 0.05 && r1001.relDE < 0.05);
 
-  // Measure N=1500 monopole vs exact pairwise Plummer force error across an asymmetric binary snapshot
+  // Measure N=1500 Barnes-Hut octree (theta=0.6, quadrupole) vs exact pairwise Plummer force error
   const cfg1500 = buildPresetConfig(lab, 'earth_theia', { particleCount: 1500 });
   const st1500 = PHYSICS.createInitialState(cfg1500);
   for (let i = 0; i < 600 && !st1500.collided; i++) PHYSICS.stepVerlet(st1500);
   PARTICLES.spawnFromContact(st1500, 1500);
 
   const N = PARTICLES.count;
-  const pos = PARTICLES.pos;
-  const mass = PARTICLES.mass;
-  const soft2 = PARTICLES.gSoft * PARTICLES.gSoft;
-  const G = CONSTANTS.G;
-  let mSum = 0, cx = 0, cy = 0, cz = 0;
-  for (let i = 0; i < N; i++) {
-    mSum += mass[i];
-    cx += mass[i] * pos[i * 3];
-    cy += mass[i] * pos[i * 3 + 1];
-    cz += mass[i] * pos[i * 3 + 2];
-  }
-  cx /= mSum; cy /= mSum; cz /= mSum;
-
+  const direct = PARTICLES.evalGravity(PARTICLES.pos, PARTICLES.mass, PARTICLES.gSoft, { returnAcc: true, forceGravityModel: 'pairwise' });
+  const tree = PARTICLES.evalGravity(PARTICLES.pos, PARTICLES.mass, PARTICLES.gSoft, { returnAcc: true, forceGravityModel: 'tree', bhTheta: 0.6, bhUseQuadrupole: true });
+  const ad = direct.acc;
+  const at = tree.acc;
   const errs = [];
+  let sumErr2 = 0;
+  let sumRef2 = 0;
   for (let i = 0; i < N; i++) {
-    const xi = pos[i * 3], yi = pos[i * 3 + 1], zi = pos[i * 3 + 2];
-    let dxA = 0, dyA = 0, dzA = 0;
-    for (let j = 0; j < N; j++) {
-      if (i === j) continue;
-      const dx = xi - pos[j * 3], dy = yi - pos[j * 3 + 1], dz = zi - pos[j * 3 + 2];
-      const invS = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz + soft2);
-      const fac = -G * mass[j] * invS * invS * invS;
-      dxA += fac * dx; dyA += fac * dy; dzA += fac * dz;
-    }
-    const mx = xi - cx, my = yi - cy, mz = zi - cz;
-    const invSm = 1 / Math.sqrt(mx * mx + my * my + mz * mz + soft2);
-    const facM = -G * mSum * invSm * invSm * invSm;
-    const mxA = facM * mx, myA = facM * my, mzA = facM * mz;
-    const magDirect = Math.hypot(dxA, dyA, dzA);
-    const magDiff = Math.hypot(mxA - dxA, myA - dyA, mzA - dzA);
-    if (magDirect > 0) errs.push(magDiff / magDirect);
+    const dx = at[i * 3] - ad[i * 3];
+    const dy = at[i * 3 + 1] - ad[i * 3 + 1];
+    const dz = at[i * 3 + 2] - ad[i * 3 + 2];
+    const e2 = dx * dx + dy * dy + dz * dz;
+    const r2 = ad[i * 3] ** 2 + ad[i * 3 + 1] ** 2 + ad[i * 3 + 2] ** 2;
+    sumErr2 += e2;
+    sumRef2 += r2;
+    if (r2 > 0) errs.push(Math.sqrt(e2 / r2));
   }
   errs.sort((a, b) => a - b);
+  const rms = Math.sqrt(sumErr2 / Math.max(sumRef2, 1e-30));
   const p50 = errs[Math.floor(errs.length * 0.50)];
   const p95 = errs[Math.floor(errs.length * 0.95)];
   const p99 = errs[Math.floor(errs.length * 0.99)];
-  assert.ok(Number.isFinite(p50) && Number.isFinite(p95) && Number.isFinite(p99));
+  assert.ok(rms < 0.02, `Barnes-Hut RMS force error ${(rms * 100).toFixed(3)}% exceeded 2% at theta=0.6`);
 
-  extra.monopoleAccuracy = {
+  extra.treeAccuracy = {
+    theta: 0.6,
+    quadrupole: true,
     step1000vs1001: { remJumpPct: remJump, diskJumpPct: diskJump, dE1000: r1000.relDE, dE1001: r1001.relDE },
-    forceErrorAtN1500: { median: p50, p95, p99 },
-    implication: 'Central monopole over/under-estimates local self-gravity of offset tidal clumps and grazing impactors (p95 force discrepancy quantified), suppressing secondary clump re-accretion and distorting disk mass.'
+    forceErrorAtN1500: { rms, median: p50, p95, p99 }
   };
-  table.add('monopole_vs_direct_1500', `p50=${(p50 * 100).toFixed(1)}%, p95=${(p95 * 100).toFixed(1)}%, p99=${(p99 * 100).toFixed(1)}%`, 'Quantified discrepancy', 'exact diagnostic', 'INFO', `1000vs1001 dRem=${remJump.toFixed(2)}%`);
+  table.add('barnes_hut_vs_direct_1500', `rms=${(rms * 100).toFixed(3)}%, p50=${(p50 * 100).toFixed(3)}%, p95=${(p95 * 100).toFixed(3)}%, p99=${(p99 * 100).toFixed(3)}%`, 'rms < 2% at theta=0.6', '0.02', 'PASS', `1000vs1001 dRem=${remJump.toFixed(2)}%`);
 });

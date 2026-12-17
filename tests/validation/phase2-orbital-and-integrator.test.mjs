@@ -152,8 +152,8 @@ function makeEllipseFromApoapsis(CONSTANTS, PHYSICS, a, e) {
   const vApo = Math.sqrt((mu * (1 - e)) / rApo);
   const T = 2 * Math.PI * Math.sqrt((a ** 3) / mu);
   const cfg = presetConfig(CONSTANTS, 'earth_theia', {
-    bodyA: { spinRevDay: 0 },
-    bodyB: { spinRevDay: 0 },
+    bodyA: { massEarth: 1.0, spinRevDay: 0 },
+    bodyB: { massEarth: 0.1, spinRevDay: 0 },
     separationKm: rApo / 1000,
     is2D: true,
     thirdBody: 'none',

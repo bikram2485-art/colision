@@ -105,6 +105,7 @@ function loadCollisionLabRuntime() {
     Map,
     JSON,
     Float32Array,
+    Float64Array,
     Int32Array,
     Uint8Array,
     ArrayBuffer,
@@ -135,7 +136,11 @@ function loadCollisionLabRuntime() {
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(scriptBody, sandbox, { filename: 'index.html' });
-  return { lab: sandbox.__LAB__, elements, getEl };
+  const lab = sandbox.__LAB__;
+  if (lab && lab.PARTICLES && typeof lab.PARTICLES._stepKernel === 'function') {
+    lab.PARTICLES._stepKernel = (new Function('return (' + Function.prototype.toString.call(lab.PARTICLES._stepKernel) + ')'))();
+  }
+  return { lab, elements, getEl };
 }
 
 test('Static Security Audit: CSP SHA-256, SRI attributes, zero unsafe HTML sinks, zero secrets', () => {

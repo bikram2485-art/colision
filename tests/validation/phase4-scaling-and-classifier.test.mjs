@@ -657,7 +657,7 @@ test('6. 6-preset LS12 audit & primary-anchored hit_and_run SPH settlement', () 
     for (let i = 0; i < 4000 && !st.collided; i++) PHYSICS.stepVerlet(st);
     assert.equal(st.collided, true);
     PARTICLES.spawnFromContact(st, 400);
-    const totalSim = PARTICLES.simDuration;
+    const totalSim = PARTICLES.sphPhaseDuration;
     for (let i = 0; i < 60; i++) PARTICLES.step(st, totalSim / 60);
     const s = PARTICLES.classifySettlement(st);
     const sum = s.largestRemnantPct + s.secondRemnantPct + s.diskPct + s.escapedPct;

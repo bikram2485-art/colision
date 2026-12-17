@@ -131,7 +131,14 @@ export function loadCollisionLabRuntime() {
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(scriptBody, sandbox, { filename: 'index.html' });
-  return { lab: sandbox.__LAB__, html };
+  const lab = sandbox.__LAB__;
+  if (lab && lab.PARTICLES && typeof lab.PARTICLES._stepKernel === 'function') {
+    // Recompile the pure, closure-free SPH kernel on the host V8 realm so tests avoid Node vm
+    // cross-realm typed-array deoptimization (~14x speedup); IEEE-754 output is bit-identical.
+    lab.PARTICLES._stepKernelVm = lab.PARTICLES._stepKernel;
+    lab.PARTICLES._stepKernel = (new Function('return (' + Function.prototype.toString.call(lab.PARTICLES._stepKernel) + ')'))();
+  }
+  return { lab, html };
 }
 
 export function buildPresetConfig(lab, presetId, overrides = {}) {
@@ -162,7 +169,8 @@ export function buildPresetConfig(lab, presetId, overrides = {}) {
     particleCount: overrides.particleCount ?? 1500,
     rocheMode: overrides.rocheMode ?? 'fluid',
     hitAndRunModel: overrides.hitAndRunModel ?? 'default',
-    strengthModel: overrides.strengthModel ?? 'gravity_only'
+    strengthModel: overrides.strengthModel ?? 'gravity_only',
+    ...(overrides.eosMode ? { eosMode: overrides.eosMode } : {})
   };
   lab.VALIDATION.validateConfig(cfg);
   return cfg;

@@ -24,7 +24,7 @@ CollisionLab is an entirely client-side web application (`index.html`) powered b
    - `CONSTANTS` is deeply frozen (`SECURITY.deepFreeze`).
    - All dictionary lookups (`PRESETS`, `COMPOSITIONS`, `OUTCOMES`) use `SECURITY.hasOwn` and block `__proto__`, `constructor`, and `prototype`.
 5. **Web Worker Isolation & Resource Limits**:
-   - Both `self.onmessage` (inside the Worker) and `worker.onmessage` (main thread) enforce strict schema validation (`runId`, `count <= 10000`, `substeps <= 24`, finite scalars, exact `ArrayBuffer` byte lengths, and a full-array `NaN`/`Infinity` scan across returned buffers before swapping state, counting discards in `rejectedFrames`).
+   - Both `self.onmessage` (inside the Worker) and `worker.onmessage` (main thread) enforce strict schema validation (`runId`, `count <= 20000`, `substeps <= 24`, finite scalars, exact `ArrayBuffer` byte lengths for required and optional buffers `u`, `rho`, `h`, `alphaV`, `vaporFrac`, `coreMask`, and a full-array `NaN`/`Infinity` scan across returned buffers before swapping state, counting discards in `rejectedFrames`).
    - Malformed or failing worker responses terminate the worker cleanly (`PARTICLES.terminateWorker()`) and fail over to the shared bit-identical CPU fallback (`stepFallbackCPU`).
 6. **WebGL Memory & Runtime Resilience**:
    - Temporary `PMREMGenerator` environment scene geometry and materials are disposed immediately after generation; `RENDERER.dispose()` releases textures, geometries, materials, and controls on teardown or page exit.

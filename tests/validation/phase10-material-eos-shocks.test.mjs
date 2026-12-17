@@ -11,7 +11,7 @@ const { lab } = loadCollisionLabRuntime();
 const { PHYSICS, PARTICLES, ConservationLedger } = lab;
 const table = createResultsTable('phase10-material-eos-shocks');
 const extra = {
-  mAneosExclusion: 'Full M-ANEOS solves Helmholtz free energy via numerical Newton-Raphson over piecewise Debye/electronic/liquid-vapor phase tables with liquid-vapor Maxwell constructions. Embedding full tabular M-ANEOS (>1-5 MB ASCII tables per material + iterative phase root-finding inside the synchronous inner SPH loop) is infeasible within the zero-network browser single-file budget; opt-in analytical Tillotson EOS + diagnostic Hugoniot impedance matching provides the reduced-order alternative.'
+  mAneosExclusion: 'Full M-ANEOS solves Helmholtz free energy via numerical Newton-Raphson over piecewise Debye/electronic/liquid-vapor phase tables with liquid-vapor Maxwell constructions. Embedding full tabular M-ANEOS (>1-5 MB ASCII tables per material + iterative phase root-finding inside the synchronous inner SPH loop) is infeasible within the zero-network browser single-file budget; default analytical Tillotson EOS (iron, granite, basalt, ice) + ideal-gas H-He + diagnostic Hugoniot impedance matching provides the reduced-order alternative.'
 };
 
 after(() => {
@@ -22,29 +22,42 @@ after(() => {
   });
 });
 
-test('1. Confirmed Iron Tillotson EOS properties & BLOCKED status of unconfirmed granite/basalt/ice', () => {
-  const fe = PARTICLES.TILLOTSON_TABLE.iron;
-  const atRef = PARTICLES.evalTillotsonEOS(fe.rho0, 0, fe);
-  assert.equal(atRef.available, true);
-  assert.equal(atRef.P, 0, 'P(rho0, u=0) must be identically 0');
-  assert.ok(relError(atRef.cs, Math.sqrt(fe.A / fe.rho0)) < 1e-3, 'Sound speed at (rho0, 0) must match sqrt(A/rho0)');
+test('1. Confirmed Tillotson EOS (iron, granite, basalt, ice), tension/vapor branches & fail-closed guard', () => {
+  for (const name of ['iron', 'granite', 'basalt', 'ice']) {
+    const mat = PARTICLES.TILLOTSON_TABLE[name];
+    assert.equal(mat.confirmed, true, `${name} must be confirmed`);
+    assert.equal(mat.blocked, false, `${name} must not be blocked`);
+    const atRef = PARTICLES.evalTillotsonEOS(mat.rho0, 0, mat);
+    assert.equal(atRef.available, true);
+    assert.equal(atRef.P, 0, `${name} P(rho0, u=0) must be identically 0`);
+    const expCs0 = Math.sqrt(mat.A / mat.rho0);
+    assert.ok(relError(atRef.cs, expCs0) < 1e-3, `${name} sound speed at (rho0, 0) must match sqrt(A/rho0)`);
 
-  // Monotonic pressure increase under compression rho in [1, 2.5]*rho0
-  let prevP = -1;
-  for (const fac of [1.0, 1.1, 1.25, 1.5, 2.0, 2.5]) {
-    const r = PARTICLES.evalTillotsonEOS(fe.rho0 * fac, 1e6, fe);
-    assert.ok(r.available && Number.isFinite(r.P) && r.cs > 0);
-    assert.ok(r.P > prevP, `Tillotson pressure must increase monotonically under compression (fac=${fac})`);
-    prevP = r.P;
+    // Monotonic pressure increase under compression rho in [1, 2.5]*rho0
+    let prevP = -1;
+    for (const fac of [1.0, 1.1, 1.25, 1.5, 2.0, 2.5]) {
+      const r = PARTICLES.evalTillotsonEOS(mat.rho0 * fac, 1e6, mat);
+      assert.ok(r.available && Number.isFinite(r.P) && r.cs > 0);
+      assert.ok(r.P > prevP, `${name} Tillotson pressure must increase monotonically (fac=${fac})`);
+      prevP = r.P;
+    }
+
+    // Expanded-cold tension cutoff (P_nonneg >= 0) & expanded-hot vaporFraction === 1
+    const tens = PARTICLES.evalTillotsonEOS(mat.rho0 * 0.85, 0, mat);
+    assert.equal(tens.branch, 'expanded_cold');
+    assert.equal(tens.P_nonneg, 0);
+    assert.equal(tens.vaporFraction, 0);
+    const vap = PARTICLES.evalTillotsonEOS(mat.rho0 * 0.85, mat.u_cv * 1.5, mat);
+    assert.equal(vap.branch, 'expanded_hot');
+    assert.equal(vap.vaporFraction, 1);
+
+    table.add(`tillotson:${name}`, `P(rho0,0)=0, cs0=${atRef.cs.toFixed(0)} m/s`, `${expCs0.toFixed(0)} m/s`, '1e-3', 'PASS');
   }
 
-  // BLOCKED materials must fail closed cleanly
-  for (const name of ['granite', 'basalt', 'ice']) {
-    const res = PARTICLES.evalTillotsonEOS(3000, 1e6, PARTICLES.TILLOTSON_TABLE[name]);
-    assert.equal(res.available, false, `Unconfirmed ${name} Tillotson must stay BLOCKED`);
-    table.add(`tillotson:${name}`, 'BLOCKED', 'Disabled until verified', 'closed', 'BLOCKED');
-  }
-  table.add('tillotson:iron', `P(rho0,0)=0, cs0=${atRef.cs.toFixed(0)} m/s`, '4035 m/s [BR13]', '1e-3', 'PASS');
+  // Synthetic blocked / null-[verify] materials must still fail closed cleanly
+  assert.equal(PARTICLES.evalTillotsonEOS(3000, 1e6, { blocked: true, confirmed: false }).available, false);
+  assert.equal(PARTICLES.evalTillotsonEOS(3000, 1e6, { ...PARTICLES.TILLOTSON_TABLE.iron, A: null }).available, false);
+  table.add('tillotson:fail_closed_guard', 'rejected blocked & null-[verify]', 'available=false', 'exact', 'PASS');
 });
 
 test('2. C0 continuity across compressed, mixed, and expanded-hot Tillotson branches', () => {
@@ -99,10 +112,11 @@ test('3. Opt-in Tillotson Iron SPH step vs Default Simplified EOS comparison', (
   for (let s = 0; s < 3; s++) PARTICLES.stepFallbackCPU(stTil, 200, null, PARTICLES.c0Base, 12, 2);
   const clsTil = PARTICLES.classifySettlement(stTil);
   const snap1 = ConservationLedger.snapshot(stTil, PARTICLES);
-  const relDE = Math.abs(snap1.energy.total + PARTICLES.radiatedEnergy - snap0.energy.total) / Math.max(snap0.energy.scale, 1);
+  // snap.energy.total already includes particles.radiatedEnergy in ConservationLedger
+  const relDE = Math.abs(snap1.energy.total - snap0.energy.total) / Math.max(snap0.energy.scale, 1);
 
   // Restore defaults cleanly
-  PARTICLES.eosMode = 'simplified';
+  PARTICLES.eosMode = 'tillotson';
   PARTICLES.tillotsonMats = null;
 
   assert.ok(relDE < 0.05, `Tillotson SPH relative energy drift=${relDE} exceeded 5%`);
